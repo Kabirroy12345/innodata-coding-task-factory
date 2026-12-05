@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "submission/tasks/task_003"
+    },
+    "trial_name": "task_003__YPsVaBa",
+    "trials_dir": "submission/validation_runs/task_003/nop/2026-12-05__06-31-45",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "fbc86105-106f-412b-a46f-8dd2b2ceef33"
+}

@@ -1,0 +1,15 @@
+{
+    "task": {
+        "path": "submission/tasks/task_001"
+    },
+    "trial_name": "task_001__AN9sHgj",
+    "trials_dir": "submission/validation_runs/task_001/nop/2026-12-05__06-03-36",
+    "agent": {
+        "name": "nop"
+    },
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "3582da80-4772-447a-b2dd-7ad7ff4cd191"
+}

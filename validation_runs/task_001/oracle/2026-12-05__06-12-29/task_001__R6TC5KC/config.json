@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "submission/tasks/task_001"
+    },
+    "trial_name": "task_001__R6TC5KC",
+    "trials_dir": "submission/validation_runs/task_001/oracle/2026-12-05__06-12-29",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "8f7688f4-55a5-4952-9742-f9c4005f49a1"
+}

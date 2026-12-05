@@ -1,0 +1,12 @@
+{
+    "task": {
+        "path": "submission/tasks/task_003"
+    },
+    "trial_name": "task_003__QLmipWE",
+    "trials_dir": "submission/validation_runs/task_003/oracle/2026-12-05__06-14-59",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "job_id": "d7361c29-586c-4961-98c6-94269e9d5835"
+}

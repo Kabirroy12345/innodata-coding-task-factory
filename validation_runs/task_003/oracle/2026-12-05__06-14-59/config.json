@@ -1,0 +1,13 @@
+{
+    "job_name": "2026-12-05__06-14-59",
+    "jobs_dir": "submission/validation_runs/task_003/oracle",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "tasks": [
+        {
+            "path": "submission/tasks/task_003"
+        }
+    ]
+}

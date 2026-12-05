@@ -1,0 +1,17 @@
+{
+    "jobs_dir": "submission/validation_runs/task_005/nop",
+    "environment": {
+        "type": "docker",
+        "delete": false
+    },
+    "agents": [
+        {
+            "name": "nop"
+        }
+    ],
+    "tasks": [
+        {
+            "path": "submission/tasks/task_005"
+        }
+    ]
+}

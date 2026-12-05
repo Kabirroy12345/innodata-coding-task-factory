@@ -1,0 +1,46 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /app
+configfile: pyproject.toml
+collected 30 items
+
+tests/test_feature.py ......                                             [ 20%]
+tests/test_utils/test_echo.py ......                                     [ 40%]
+tests/test_utils/test_sentinel.py ..........                             [ 73%]
+tests/test_utils/test_KeepOpenFile.py .                                  [ 76%]
+tests/test_utils/test_LazyFile.py .                                      [ 80%]
+tests/test_utils/test__detect_program_name.py ......                     [100%]
+
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_feature.py::test_open_file_on_close_callback
+PASSED tests/test_feature.py::test_open_file_stdin_keep_open_file
+PASSED tests/test_feature.py::test_open_file_already_closed_does_not_retrigger
+PASSED tests/test_feature.py::test_context_register_stream_cleanup
+PASSED tests/test_feature.py::test_context_cleanup_on_exception_robustness
+PASSED tests/test_feature.py::test_context_destruction_without_stream_closure
+PASSED tests/test_utils/test_echo.py::test_echo
+PASSED tests/test_utils/test_echo.py::test_echo_custom_file
+PASSED tests/test_utils/test_echo.py::test_echo_no_streams
+PASSED tests/test_utils/test_echo.py::test_echo_with_capsys
+PASSED tests/test_utils/test_echo.py::test_echo_color_flag
+PASSED tests/test_utils/test_echo.py::test_echo_writing_to_standard_error
+PASSED tests/test_utils/test_sentinel.py::test_unset_sentinel
+PASSED tests/test_utils/test_sentinel.py::test_sentinel_duplication_preserves_identity[copy-Sentinel.UNSET]
+PASSED tests/test_utils/test_sentinel.py::test_sentinel_duplication_preserves_identity[copy-Sentinel.FLAG_NEEDS_VALUE]
+PASSED tests/test_utils/test_sentinel.py::test_sentinel_duplication_preserves_identity[deepcopy-Sentinel.UNSET]
+PASSED tests/test_utils/test_sentinel.py::test_sentinel_duplication_preserves_identity[deepcopy-Sentinel.FLAG_NEEDS_VALUE]
+PASSED tests/test_utils/test_sentinel.py::test_sentinel_duplication_preserves_identity[pickle-Sentinel.UNSET]
+PASSED tests/test_utils/test_sentinel.py::test_sentinel_duplication_preserves_identity[pickle-Sentinel.FLAG_NEEDS_VALUE]
+PASSED tests/test_utils/test_sentinel.py::test_parameter_duplication[copy]
+PASSED tests/test_utils/test_sentinel.py::test_parameter_duplication[deepcopy]
+PASSED tests/test_utils/test_sentinel.py::test_parameter_duplication[pickle]
+PASSED tests/test_utils/test_KeepOpenFile.py::test_iter_keepopenfile
+PASSED tests/test_utils/test_LazyFile.py::test_iter_lazyfile
+PASSED tests/test_utils/test__detect_program_name.py::test_detect_program_name[example.py-None-example.py]
+PASSED tests/test_utils/test__detect_program_name.py::test_detect_program_name[/foo/bar/example.py-None-example.py]
+PASSED tests/test_utils/test__detect_program_name.py::test_detect_program_name[example-None-example]
+PASSED tests/test_utils/test__detect_program_name.py::test_detect_program_name[example/__main__.py-example-python -m example]
+PASSED tests/test_utils/test__detect_program_name.py::test_detect_program_name[example/cli.py-example-python -m example.cli]
+PASSED tests/test_utils/test__detect_program_name.py::test_detect_program_name[example--example]
+============================== 30 passed in 0.11s ==============================

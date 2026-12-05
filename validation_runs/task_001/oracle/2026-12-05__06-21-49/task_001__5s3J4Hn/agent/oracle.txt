@@ -1,0 +1,3 @@
+/solution/solution.patch:48: trailing whitespace.
+        
+warning: 1 line adds whitespace errors.

@@ -1,0 +1,120 @@
+{
+    "id": "18fce6c7-b1d0-406a-bd2b-36b43e927aac",
+    "task_name": "task_002",
+    "trial_name": "task_002__GyTk8zu",
+    "trial_uri": "file:///mnt/c/Users/HP/Downloads/Power_BI_Project_1/Innodata-Hackathon/submission/validation_runs/task_002/oracle/2026-12-05__06-24-03/task_002__GyTk8zu",
+    "task_id": {
+        "path": "submission/tasks/task_002"
+    },
+    "source": null,
+    "task_checksum": "a0ec58f3317dc1406186a9a3a820a018ea00a811906fc633b8367b0eceb13021",
+    "config": {
+        "task": {
+            "path": "submission/tasks/task_002",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "task_002__GyTk8zu",
+        "trials_dir": "submission/validation_runs/task_002/oracle/2026-12-05__06-24-03",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "oracle",
+            "import_path": null,
+            "model_name": null,
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {},
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": false,
+            "stream": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "987cc5ed-c2b7-4be9-8665-ba3ba225bd31",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+    },
+    "agent_result": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null,
+        "model_usage": null,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "separate",
+    "exception_info": null,
+    "started_at": "2026-12-05T06:24:05.907811Z",
+    "finished_at": "2026-12-05T06:25:10.591121Z",
+    "environment_setup": {
+        "started_at": "2026-12-05T06:24:06.213955Z",
+        "finished_at": "2026-12-05T06:24:18.314196Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-05T06:24:18.314246Z",
+        "finished_at": "2026-12-05T06:24:18.314306Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-05T06:24:18.314384Z",
+        "finished_at": "2026-12-05T06:24:21.696793Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-05T06:24:38.989770Z",
+        "finished_at": "2026-12-05T06:25:10.591102Z"
+    },
+    "step_results": null
+}
