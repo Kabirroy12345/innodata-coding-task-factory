@@ -77,7 +77,7 @@ a {
   grid-template-columns: 248px minmax(0, 1fr);
   min-height: 100vh;
 }
-.shell > *, .section, .panel, .page-header > div { min-width: 0; }
+.shell > *, .section, .panel, .page-header > div, .two-col > *, .three-col > *, .explorer-grid > *, .audit-grid > * { min-width: 0; }
 body { overflow-x: hidden; }
 
 .rail {
@@ -589,9 +589,11 @@ code.mono {
   max-height: 540px;
   white-space: pre;
 }
-.diff-add { background: #dcfce7; color: #14532d; display: block; margin: 0 -20px; padding: 0 20px; }
-.diff-del { background: #fee2e2; color: #7f1d1d; display: block; margin: 0 -20px; padding: 0 20px; }
-.diff-hdr { color: var(--accent); font-weight: 600; display: block; }
+.diff-line { display: block; margin: 0 -20px; padding: 0 20px; min-height: 1.62em; }
+.diff-add { background: #dcfce7; color: #14532d; }
+.diff-del { background: #fee2e2; color: #7f1d1d; }
+.diff-hdr { color: var(--accent); font-weight: 600; background: #eff6ff; }
+.sim-viewer { white-space: pre-wrap; word-break: break-word; }
 .log-pass { color: var(--pass); }
 .log-fail { color: var(--fail); font-weight: 600; }
 .log-skip { color: var(--warn); }

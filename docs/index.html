@@ -394,13 +394,13 @@
             <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
               <div class="field">
                 <label for="sim-choices">click.Choice options</label>
-                <input type="text" id="sim-choices" class="mono" value="apple, banana, orange, pineapple, grape" />
+                <input type="text" id="sim-choices" class="mono" value="apple, banana, orange, mango" />
               </div>
               <div class="field">
                 <label for="sim-input">User input (try "aple", "oragne", "BANANA", "xyz")</label>
                 <input type="text" id="sim-input" class="mono" value="aple" />
               </div>
-              <div id="sim-prompt-out" class="code-viewer" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:140px;"></div>
+              <div id="sim-prompt-out" class="code-viewer sim-viewer" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:150px;"></div>
             </div>
           </div>
 
@@ -418,7 +418,7 @@
                 <label for="eta-tpl">bar_template with registered custom token %(speed)s</label>
                 <input type="text" id="eta-tpl" class="mono" value="%(label)s [%(bar)s] eta=%(eta)s speed=%(speed)s" />
               </div>
-              <div id="sim-eta-out" class="code-viewer" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:140px;"></div>
+              <div id="sim-eta-out" class="code-viewer sim-viewer" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:150px;"></div>
             </div>
           </div>
         </div>
@@ -433,7 +433,7 @@
               <input type="text" id="vfs-cmd" class="mono" style="flex:1;" placeholder="Commands: mkdir dir1 | write dir1/a.txt hello | read dir1/a.txt | ls | rm dir1/a.txt" value="write output.txt vfs content" />
               <button class="btn primary" id="btn-vfs-run">Execute</button>
             </div>
-            <div id="vfs-out" class="code-viewer" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:140px;"></div>
+            <div id="vfs-out" class="code-viewer sim-viewer" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:140px;"></div>
           </div>
         </div>
       </div>

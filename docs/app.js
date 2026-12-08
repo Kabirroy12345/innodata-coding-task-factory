@@ -179,11 +179,11 @@ function renderTaskExplorer() {
   if (activeFile.endsWith('.patch')) {
     box.innerHTML = content.split('\n').map(line => {
       if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('@@')) {
-        return `<span class="diff-hdr">${escHtml(line)}</span>`;
+        return `<span class="diff-line diff-hdr">${escHtml(line)}</span>`;
       }
-      if (line.startsWith('+')) return `<span class="diff-add">${escHtml(line)}</span>`;
-      if (line.startsWith('-')) return `<span class="diff-del">${escHtml(line)}</span>`;
-      return escHtml(line) + '\n';
+      if (line.startsWith('+')) return `<span class="diff-line diff-add">${escHtml(line)}</span>`;
+      if (line.startsWith('-')) return `<span class="diff-line diff-del">${escHtml(line)}</span>`;
+      return `<span class="diff-line">${escHtml(line)}</span>`;
     }).join('');
   } else {
     box.textContent = content;
@@ -387,17 +387,29 @@ function initPlayground() {
   };
   runQC();
 
-  // 2A. Task 002 Fuzzy Prompt Simulator
+  // 2A. Task 002 Fuzzy Prompt Simulator (exact Python difflib.SequenceMatcher contiguous-block ratio)
   function similarity(a, b) {
     a = a.toLowerCase(); b = b.toLowerCase();
     if (!a.length || !b.length) return 0;
-    const m = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
-    for (let i = 1; i <= a.length; i++) {
-      for (let j = 1; j <= b.length; j++) {
-        m[i][j] = a[i - 1] === b[j - 1] ? m[i - 1][j - 1] + 1 : Math.max(m[i - 1][j], m[i][j - 1]);
+    function matchSum(a0, a1, b0, b1) {
+      let bestI = a0, bestJ = b0, bestLen = 0;
+      const prev = new Map();
+      for (let i = a0; i < a1; i++) {
+        const next = new Map();
+        for (let j = b0; j < b1; j++) {
+          if (a[i] === b[j]) {
+            const len = (prev.get(j - 1) || 0) + 1;
+            next.set(j, len);
+            if (len > bestLen) { bestLen = len; bestI = i - len + 1; bestJ = j - len + 1; }
+          }
+        }
+        prev.clear();
+        next.forEach((v, k) => prev.set(k, v));
       }
+      if (bestLen === 0) return 0;
+      return bestLen + matchSum(a0, bestI, b0, bestJ) + matchSum(bestI + bestLen, a1, bestJ + bestLen, b1);
     }
-    return (2.0 * m[a.length][b.length]) / (a.length + b.length);
+    return (2.0 * matchSum(0, a.length, 0, b.length)) / (a.length + b.length);
   }
   const runFuzzy = () => {
     const choices = document.getElementById('sim-choices').value.split(',').map(s => s.trim()).filter(Boolean);
@@ -483,6 +495,9 @@ function initPlayground() {
     }
     logVfs(`Unknown command '${cmd}'. Supported: mkdir, write, read, ls, rm`, false);
   };
+  document.getElementById('vfs-cmd').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-vfs-run').click(); }
+  });
   document.getElementById('btn-vfs-reset').onclick = () => {
     vfs = { '': null, 'config.ini': '[settings]\ndebug=true' };
     logVfs('SandboxContext exited; in-memory VirtualFileSystem reset.');
@@ -538,8 +553,16 @@ fi`;
 
     document.getElementById('gen-toml-out').textContent = toml;
     document.getElementById('gen-testsh-out').textContent = testsh;
-    document.getElementById('btn-copy-toml').onclick = () => navigator.clipboard?.writeText(toml);
-    document.getElementById('btn-copy-testsh').onclick = () => navigator.clipboard?.writeText(testsh);
+    const wireCopy = (btnId, txt) => {
+      const btn = document.getElementById(btnId);
+      btn.onclick = async () => {
+        try { await navigator.clipboard?.writeText(txt); } catch {}
+        btn.textContent = 'Copied';
+        setTimeout(() => btn.textContent = 'Copy', 1200);
+      };
+    };
+    wireCopy('btn-copy-toml', toml);
+    wireCopy('btn-copy-testsh', testsh);
   };
   ['gen-id', 'gen-title', 'gen-reg'].forEach(i => document.getElementById(i).oninput = renderGen);
   renderGen();
