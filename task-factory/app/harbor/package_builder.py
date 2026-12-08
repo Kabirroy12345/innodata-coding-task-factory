@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from app.adapters.repo_adapters import PythonPytestAdapter, RepoAdapter
+from app.generator.difficulty import DifficultyCalibration, DifficultyCalibrator
 from app.generator.instruction_generator import InstructionGenerator
 from app.generator.solution_generator import GeneratedSolution
 from app.generator.task_generator import TaskSpec
@@ -13,6 +15,9 @@ from app.generator.test_generator import GeneratedTests
 
 class HarborPackageBuilder:
     """Assembles task_XXX/ directories matching Harbor 0.25.0 schema_version 1.4."""
+
+    def __init__(self, adapter: RepoAdapter | None = None) -> None:
+        self.adapter = adapter or PythonPytestAdapter()
 
     @staticmethod
     def _write_lf(path: Path, content: str) -> None:
@@ -28,11 +33,25 @@ class HarborPackageBuilder:
         repo_url: str,
         base_commit: str,
         license_name: str,
+        *,
+        calibration: DifficultyCalibration | None = None,
+        artifact_paths: list[str] | None = None,
     ) -> str:
         safe_title = spec.title.replace('"', '\\"')
+        difficulty = calibration.difficulty if calibration else "medium"
+        tags = calibration.tags if calibration and calibration.tags else ["python", "software-engineering"]
+        artifacts = artifact_paths or ["/app/src"]
+        artifacts_toml = json.dumps(artifacts)
+        tags_toml = json.dumps(tags)
+        extra_meta = ""
+        if calibration:
+            extra_meta = (
+                f'task_type = "{calibration.task_type}"\n'
+                f"complexity_score = {calibration.complexity_score}\n"
+            )
         return (
             'schema_version = "1.4"\n'
-            'artifacts = ["/app/src"]\n\n'
+            f"artifacts = {artifacts_toml}\n\n"
             "[metadata]\n"
             f'task_id = "{spec.task_id}"\n'
             f'title = "{safe_title}"\n'
@@ -40,8 +59,9 @@ class HarborPackageBuilder:
             f'base_commit = "{base_commit}"\n'
             f'license = "{license_name}"\n'
             'category = "software_engineering"\n'
-            'difficulty = "medium"\n'
-            'tags = ["python", "click", "cli"]\n\n'
+            f'difficulty = "{difficulty}"\n'
+            f"{extra_meta}"
+            f"tags = {tags_toml}\n\n"
             "[verifier]\n"
             'environment_mode = "separate"\n'
             "timeout_sec = 900.0\n\n"
@@ -51,17 +71,8 @@ class HarborPackageBuilder:
             "build_timeout_sec = 600.0\n"
         )
 
-    @staticmethod
-    def render_dockerfile(repo_url: str, base_commit: str) -> str:
-        return (
-            "FROM python:3.12-slim\n\n"
-            "RUN apt-get update && apt-get install -y --no-install-recommends git \\\n"
-            "    && rm -rf /var/lib/apt/lists/*\n\n"
-            "WORKDIR /app\n"
-            f"RUN git clone {repo_url} /app && \\\n"
-            f"    git checkout --detach {base_commit}\n\n"
-            "RUN pip install --no-cache-dir -e . pytest==9.2.0\n"
-        )
+    def render_dockerfile(self, repo_url: str, base_commit: str) -> str:
+        return self.adapter.render_dockerfile(repo_url, base_commit)
 
     @staticmethod
     def render_solve_sh() -> str:
@@ -72,26 +83,12 @@ class HarborPackageBuilder:
             "git apply /solution/solution.patch\n"
         )
 
-    @staticmethod
-    def render_test_sh(regression_tests: list[str]) -> str:
-        reg_args = " ".join(regression_tests)
-        pytest_targets = f"/app/tests/test_feature.py {reg_args}".strip()
-        return (
-            "#!/bin/bash\n"
-            "set -u\n\n"
-            "cd /app\n"
-            "mkdir -p /logs/verifier\n"
-            "if [ -d /logs/artifacts/app/src ]; then\n"
-            "  rm -rf /app/src\n"
-            "  cp -a /logs/artifacts/app/src /app/src\n"
-            "fi\n"
-            "cp /tests/test_feature.py /app/tests/test_feature.py\n\n"
-            f"if pytest {pytest_targets} -rA; then\n"
-            "  echo 1 > /logs/verifier/reward.txt\n"
-            "else\n"
-            "  echo 0 > /logs/verifier/reward.txt\n"
-            "fi\n"
-        )
+    def render_test_sh(
+        self,
+        regression_tests: list[str],
+        feature_test_filename: str = "test_feature.py",
+    ) -> str:
+        return self.adapter.render_test_sh(feature_test_filename, regression_tests)
 
     def build(
         self,
@@ -103,6 +100,7 @@ class HarborPackageBuilder:
         repo_url: str,
         base_commit: str,
         license_name: str,
+        repo_name: str = "click",
     ) -> Path:
         """Write a complete Harbor 0.25.0 task directory and return its path."""
         task_dir = output_root / spec.task_id
@@ -112,10 +110,24 @@ class HarborPackageBuilder:
         instruction_md = InstructionGenerator.render(spec, repo_url, base_commit)
         self._write_lf(task_dir / "instruction.md", instruction_md)
 
-        # 2. task.toml
+        # 2. Dynamically calibrated task.toml (zero hardcoded difficulty/tags)
+        calibration = DifficultyCalibrator.calibrate(
+            patch_text=solution.patch_text,
+            modified_files=solution.modified_files or spec.target_modules,
+            test_code=tests.feature_test_code,
+            instruction_md=instruction_md,
+            base_tags=self.adapter.base_tags(repo_name),
+        )
         self._write_lf(
             task_dir / "task.toml",
-            self.render_task_toml(spec, repo_url, base_commit, license_name),
+            self.render_task_toml(
+                spec,
+                repo_url,
+                base_commit,
+                license_name,
+                calibration=calibration,
+                artifact_paths=list(self.adapter.artifact_paths),
+            ),
         )
 
         # 3. environment/Dockerfile
@@ -129,7 +141,10 @@ class HarborPackageBuilder:
         self._write_lf(task_dir / "solution" / "solution.patch", solution.patch_text)
 
         # 5. tests/ (Evaluator interface)
-        self._write_lf(task_dir / "tests" / "test.sh", self.render_test_sh(tests.pass_to_pass))
+        self._write_lf(
+            task_dir / "tests" / "test.sh",
+            self.render_test_sh(tests.pass_to_pass, tests.feature_test_filename),
+        )
         self._write_lf(task_dir / "tests" / tests.feature_test_filename, tests.feature_test_code)
         self._write_lf(
             task_dir / "tests" / "fail_to_pass.json",

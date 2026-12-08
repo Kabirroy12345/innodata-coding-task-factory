@@ -1,0 +1,14 @@
+{
+    "job_name": "2026-12-08__16-51-15",
+    "jobs_dir": "/mnt/c/Users/HP/Downloads/Power_BI_Project_1/innodata-coding-task-factory/validation_runs/task_007/nop",
+    "agents": [
+        {
+            "name": "nop"
+        }
+    ],
+    "tasks": [
+        {
+            "path": "/mnt/c/Users/HP/Downloads/Power_BI_Project_1/innodata-coding-task-factory/tasks/task_007"
+        }
+    ]
+}

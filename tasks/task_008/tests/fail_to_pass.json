@@ -1,0 +1,7 @@
+[
+  "tests/test_feature.py::test_composite_param_type_collects_all_errors_and_fail_fast",
+  "tests/test_feature.py::test_composite_transform_and_immutable_with_rule",
+  "tests/test_feature.py::test_validation_rule_exception_handling_and_invalid_callable",
+  "tests/test_feature.py::test_composite_to_info_dict_and_transform_failure",
+  "tests/test_feature.py::test_parameter_add_validator_cli_integration_and_multiple"
+]

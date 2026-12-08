@@ -915,7 +915,32 @@ code.mono {
   transition: background 140ms var(--ease), border-color 140ms var(--ease), transform 100ms var(--ease);
 }
 .btn:hover { background: var(--surface-subtle); border-color: var(--ink-muted); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
 .btn:active { transform: scale(0.985); }
+
+/* 3-Column Calibration / Mutation / Adapters Cards */
+.proof-list { display: flex; flex-direction: column; gap: 9px; }
+.proof-row { display: flex; flex-direction: column; gap: 4px; }
+.proof-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; }
+.proof-lbl { font-weight: 600; color: var(--ink); }
+.proof-val { font-family: var(--mono); font-size: 11.5px; color: var(--ink-muted); }
+.proof-track { height: 7px; border-radius: 999px; background: var(--surface-subtle); overflow: hidden; }
+.proof-fill { height: 100%; border-radius: 999px; }
+.proof-fill.pass { background: var(--pass); }
+.proof-fill.accent { background: var(--accent); }
+.proof-fill.warn { background: var(--warn); }
+.proof-fill.teal { background: var(--teal); }
+.adapter-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  background: var(--surface-code);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.adapter-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.adapter-meta { font-family: var(--mono); font-size: 11px; color: var(--ink-muted); }
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);

@@ -1,0 +1,13 @@
+{
+    "jobs_dir": "/mnt/c/Users/HP/Downloads/Power_BI_Project_1/innodata-coding-task-factory/validation_runs/task_003/nop",
+    "agents": [
+        {
+            "name": "nop"
+        }
+    ],
+    "tasks": [
+        {
+            "path": "/mnt/c/Users/HP/Downloads/Power_BI_Project_1/innodata-coding-task-factory/tasks/task_003"
+        }
+    ]
+}

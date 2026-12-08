@@ -1,0 +1,61 @@
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+index c4aa2de..f492735 100644
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -231,6 +231,7 @@ class HelpFormatter:
+         rows: cabc.Iterable[tuple[str, str]],
+         col_max: int = 30,
+         col_spacing: int = 2,
++        sort_rows: bool = False,
+     ) -> None:
+         """Writes a definition list into the buffer.  This is how options
+         and commands are usually formatted.
+@@ -239,8 +240,12 @@ class HelpFormatter:
+         :param col_max: the maximum width of the first column.
+         :param col_spacing: the number of spaces between the first and
+                             second column.
++        :param sort_rows: if ``True``, deterministically sort rows
++            case-insensitively by the first column before rendering.
+         """
+         rows = list(rows)
++        if sort_rows:
++            rows = sorted(rows, key=lambda pair: pair[0].strip().lower())
+         widths = measure_table(rows)
+         if len(widths) != 2:
+             raise TypeError("Expected two columns for definition list")
+@@ -270,6 +275,35 @@ class HelpFormatter:
+             else:
+                 self.write("\n")
+ 
++    def write_section_if_nonempty(
++        self,
++        name: str,
++        rows: cabc.Iterable[tuple[str, str]],
++        col_max: int = 30,
++        col_spacing: int = 2,
++        sort_rows: bool = False,
++    ) -> bool:
++        """Write a titled definition-list section only if at least one non-blank row exists.
++
++        Filters out rows where both term and description are blank/whitespace.
++        Returns ``True`` when the section was written and ``False`` when pruned.
++        """
++        filtered = [
++            (term, desc)
++            for term, desc in rows
++            if term.strip() or desc.strip()
++        ]
++        if not filtered:
++            return False
++        with self.section(name):
++            self.write_dl(
++                filtered,
++                col_max=col_max,
++                col_spacing=col_spacing,
++                sort_rows=sort_rows,
++            )
++        return True
++
+     @contextmanager
+     def section(self, name: str) -> cabc.Generator[None]:
+         """Helpful context manager that writes a paragraph, a heading,

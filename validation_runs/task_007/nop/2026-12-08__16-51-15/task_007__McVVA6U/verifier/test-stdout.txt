@@ -1,0 +1,127 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /app
+configfile: pyproject.toml
+collected 63 items
+
+tests/test_feature.py FFFFF                                              [  7%]
+tests/test_shell_completion.py ......................................... [ 73%]
+.................                                                        [100%]
+
+=================================== FAILURES ===================================
+________________ test_normalize_deduplicates_and_backfills_help ________________
+
+    def test_normalize_deduplicates_and_backfills_help():
+>       from click.shell_completion import normalize_completions
+E       ImportError: cannot import name 'normalize_completions' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+
+tests/test_feature.py:10: ImportError
+________________ test_normalize_case_insensitive_deduplication _________________
+
+    def test_normalize_case_insensitive_deduplication():
+>       from click.shell_completion import normalize_completions
+E       ImportError: cannot import name 'normalize_completions' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+
+tests/test_feature.py:27: ImportError
+___________ test_normalize_priority_sorting_and_non_numeric_fallback ___________
+
+    def test_normalize_priority_sorting_and_non_numeric_fallback():
+>       from click.shell_completion import normalize_completions
+E       ImportError: cannot import name 'normalize_completions' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+
+tests/test_feature.py:40: ImportError
+_______________ test_normalize_max_items_bounding_and_validation _______________
+
+    def test_normalize_max_items_bounding_and_validation():
+>       from click.shell_completion import normalize_completions
+E       ImportError: cannot import name 'normalize_completions' from 'click.shell_completion' (/app/src/click/shell_completion.py)
+
+tests/test_feature.py:54: ImportError
+_________________ test_shell_complete_get_filtered_completions _________________
+
+    def test_shell_complete_get_filtered_completions():
+        def custom_complete(ctx, param, incomplete):
+            return [
+                CompletionItem("prod", priority=1),
+                CompletionItem("prod", help="Production env"),
+                CompletionItem("staging", priority=10, help="Staging env"),
+                CompletionItem("dev", priority=5, help="Dev env"),
+            ]
+    
+        @click.command()
+        @click.option("--env", shell_complete=custom_complete)
+        def cli(env):
+            pass
+    
+        comp = ShellComplete(cli, {}, "cli", "_CLI_COMPLETE")
+>       res = comp.get_filtered_completions(["--env"], "", sort_by_priority=True, max_items=2)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ShellComplete' object has no attribute 'get_filtered_completions'
+
+tests/test_feature.py:78: AttributeError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_shell_completion.py::test_command
+PASSED tests/test_shell_completion.py::test_group
+PASSED tests/test_shell_completion.py::test_nested_group[args0--expect0]
+PASSED tests/test_shell_completion.py::test_nested_group[args1--expect1]
+PASSED tests/test_shell_completion.py::test_nested_group[args2--expect2]
+PASSED tests/test_shell_completion.py::test_nested_group[args3---expect3]
+PASSED tests/test_shell_completion.py::test_nested_group[args4--expect4]
+PASSED tests/test_shell_completion.py::test_nested_group[args5---expect5]
+PASSED tests/test_shell_completion.py::test_group_command_same_option
+PASSED tests/test_shell_completion.py::test_chained
+PASSED tests/test_shell_completion.py::test_help_option
+PASSED tests/test_shell_completion.py::test_argument_order
+PASSED tests/test_shell_completion.py::test_argument_default
+PASSED tests/test_shell_completion.py::test_type_choice
+PASSED tests/test_shell_completion.py::test_choice_special_characters
+PASSED tests/test_shell_completion.py::test_choice_conflicting_prefix
+PASSED tests/test_shell_completion.py::test_option_count
+PASSED tests/test_shell_completion.py::test_option_optional
+PASSED tests/test_shell_completion.py::test_path_types[type0-file]
+PASSED tests/test_shell_completion.py::test_path_types[type1-file]
+PASSED tests/test_shell_completion.py::test_path_types[type2-dir]
+PASSED tests/test_shell_completion.py::test_absolute_path
+PASSED tests/test_shell_completion.py::test_option_flag
+PASSED tests/test_shell_completion.py::test_flag_option_with_nargs_option
+PASSED tests/test_shell_completion.py::test_option_custom
+PASSED tests/test_shell_completion.py::test_option_multiple
+PASSED tests/test_shell_completion.py::test_option_nargs
+PASSED tests/test_shell_completion.py::test_argument_nargs
+PASSED tests/test_shell_completion.py::test_double_dash
+PASSED tests/test_shell_completion.py::test_hidden
+PASSED tests/test_shell_completion.py::test_add_different_name
+PASSED tests/test_shell_completion.py::test_completion_item_data
+PASSED tests/test_shell_completion.py::test_full_source[bash]
+PASSED tests/test_shell_completion.py::test_full_source[zsh]
+PASSED tests/test_shell_completion.py::test_full_source[fish]
+PASSED tests/test_shell_completion.py::test_full_source_powershell
+PASSED tests/test_shell_completion.py::test_full_complete[bash-env0-plain,a\nplain,b\n]
+PASSED tests/test_shell_completion.py::test_full_complete[bash-env1-plain,b\n]
+PASSED tests/test_shell_completion.py::test_full_complete[zsh-env2-plain\na\n_\nplain\nb\nbee\n]
+PASSED tests/test_shell_completion.py::test_full_complete[zsh-env3-plain\nb\nbee\n]
+PASSED tests/test_shell_completion.py::test_full_complete[fish-env4-plain,a\nplain,b\tbee\n]
+PASSED tests/test_shell_completion.py::test_full_complete[fish-env5-plain,b\tbee\n]
+PASSED tests/test_shell_completion.py::test_full_complete[fish-env6-plain,b\tbee\n]
+PASSED tests/test_shell_completion.py::test_full_complete[powershell-env7-plain\na\n_\nplain\nb\nbee\n]
+PASSED tests/test_shell_completion.py::test_full_complete[powershell-env8-plain\nb\nbee\n]
+PASSED tests/test_shell_completion.py::test_source_uses_lf_line_endings
+PASSED tests/test_shell_completion.py::test_zsh_full_complete_with_colons[env0-plain\na\n_\nplain\nb\nbee\nplain\nc\\:d\ncee:dee\nplain\nc:e\n_\n]
+PASSED tests/test_shell_completion.py::test_zsh_full_complete_with_colons[env1-plain\nc\\:d\ncee:dee\nplain\nc:e\n_\n]
+PASSED tests/test_shell_completion.py::test_zsh_full_complete_with_colons[env2-plain\nc\\:d\ncee:dee\nplain\nc:e\n_\n]
+PASSED tests/test_shell_completion.py::test_context_settings
+PASSED tests/test_shell_completion.py::test_choice_case_sensitive[False-expect0]
+PASSED tests/test_shell_completion.py::test_choice_case_sensitive[True-expect1]
+PASSED tests/test_shell_completion.py::test_add_completion_class
+PASSED tests/test_shell_completion.py::test_add_completion_class_with_name
+PASSED tests/test_shell_completion.py::test_add_completion_class_decorator
+PASSED tests/test_shell_completion.py::test_files_closed
+PASSED tests/test_shell_completion.py::test_fish_format_completion_escapes_help
+PASSED tests/test_shell_completion.py::test_powershell_format_completion_escapes_help
+FAILED tests/test_feature.py::test_normalize_deduplicates_and_backfills_help
+FAILED tests/test_feature.py::test_normalize_case_insensitive_deduplication
+FAILED tests/test_feature.py::test_normalize_priority_sorting_and_non_numeric_fallback
+FAILED tests/test_feature.py::test_normalize_max_items_bounding_and_validation
+FAILED tests/test_feature.py::test_shell_complete_get_filtered_completions - ...
+========================= 5 failed, 58 passed in 0.21s =========================

@@ -141,7 +141,7 @@ def run_pipeline(args: argparse.Namespace) -> int:
 
     llm_client = LLMClient(cfg.llm)
     git_repo = GitRepository(cfg.repository_path)
-    package_builder = HarborPackageBuilder()
+    package_builder = HarborPackageBuilder(adapter=analyzer.adapter)
 
     specs: list[TaskSpec] = []
     tests_map: dict[str, GeneratedTests] = {}
@@ -281,6 +281,7 @@ def run_pipeline(args: argparse.Namespace) -> int:
                 repo_url=cfg.repository_url,
                 base_commit=cfg.base_commit,
                 license_name=cfg.license_name,
+                repo_name=analysis.repo_name,
             )
             packaged_dirs.append(pkg_dir)
         metrics.num_tasks_packaged = len(packaged_dirs)

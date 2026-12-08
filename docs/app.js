@@ -1,20 +1,21 @@
 let DATA = null;
 let activeTaskId = 'task_001';
 let activeFile = 'instruction.md';
-let activeIdeMode = 'primary'; // primary = Unified/Source, secondary = Split Diff/Rendered MD
+let activeIdeMode = 'primary';
 let ideWrap = false;
 let cliAgent = 'oracle';
 
 let logTaskId = 'task_001';
 let logRunKey = 'final_oracle';
-let logViewMode = 'single'; // single | compare
+let logViewMode = 'single';
 
 let pipeStage = 2;
 let pipeMode = 'oracle';
 let pipeTaskId = 'task_001';
 let pipeReplayTimer = null;
 
-let covMetric = 'tests'; // tests | patch | runtime
+let covMetric = 'tests';
+let matrixDiffFilter = 'all';
 let candStatusFilter = 'all';
 let activeAstMod = 'src/click/testing.py';
 let activeQcPreset = 'task_001';
@@ -29,6 +30,9 @@ const TASK_ICONS = {
   task_003: '<svg class="inline-logo accent" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
   task_004: '<svg class="inline-logo accent" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/><circle cx="6" cy="12" r="2"/></svg>',
   task_005: '<svg class="inline-logo accent" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 17 8 12 12 15 16 7 21 11"/></svg>',
+  task_006: '<svg class="inline-logo accent" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="18" y2="18"/></svg>',
+  task_007: '<svg class="inline-logo accent" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  task_008: '<svg class="inline-logo accent" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
 };
 
 const FILE_ORDER = [
@@ -59,7 +63,7 @@ const ETA_PROFILES = {
 
 const PIPELINE_STAGES = [
   {
-    oracleDesc: 'RepositoryAnalyzer verifies clean detached Click 8.5.1 at cf19179, parses 17 modules with Python ast, discovers novel candidates, and verifies minimal search-and-replace patches in ephemeral Git worktrees.',
+    oracleDesc: 'RepositoryAnalyzer auto-detects the language adapter, verifies clean detached Click 8.5.1 at cf19179, parses 17 modules with Python ast, calibrates task difficulty algorithmically, and checks minimal patches in isolated Git worktrees.',
     nopDesc: 'RepositoryAnalyzer verifies clean detached Click 8.5.1 at cf19179, confirms all proposed symbols are absent at baseline, and validates fail_to_pass + pass_to_pass test suites.',
     paths: ['src/click/*.py', 'tests/test_*.py', 'git apply --check'],
   },
@@ -86,6 +90,12 @@ function escHtml(s) {
 
 function escRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function diffTagClass(diff) {
+  if (diff === 'easy') return 'pass';
+  if (diff === 'hard') return 'warn';
+  return 'accent';
 }
 
 function showToast(msg) {
@@ -145,22 +155,18 @@ document.querySelectorAll('.nav-item').forEach(btn => {
   btn.addEventListener('click', () => switchView(btn.dataset.view));
 });
 
-/* Safe HTML-tag-aware search highlight (never corrupts tags) */
+/* Safe HTML-tag-aware search highlight */
 function highlightSearchInHtml(html, query) {
   if (!query) return { html, count: 0 };
   const re = new RegExp(escRegex(escHtml(query)), 'gi');
   let count = 0;
   const out = html.split(/(<[^>]+>)/g).map((seg, i) => {
-    if (i % 2 === 1) return seg; // HTML tag
-    return seg.replace(re, (m) => {
-      count += 1;
-      return `<mark class="find-hit">${m}</mark>`;
-    });
+    if (i % 2 === 1) return seg;
+    return seg.replace(re, (m) => { count += 1; return `<mark class="find-hit">${m}</mark>`; });
   }).join('');
   return { html: out, count };
 }
 
-/* Lightweight single-pass HTML-safe syntax highlighter */
 function highlightLine(rawLine, lang) {
   const esc = escHtml(rawLine);
   if (!rawLine.trim()) return esc;
@@ -225,7 +231,6 @@ function detectLang(fname) {
   return 'text';
 }
 
-/* Safe Markdown -> HTML renderer for instruction.md preview */
 function renderMarkdown(md) {
   const lines = md.split('\n');
   let html = '';
@@ -236,33 +241,21 @@ function renderMarkdown(md) {
   const fmtInline = (s) => escHtml(s)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/`([^`]+)`/g, '<code class="mono">$1</code>');
-
   const closeList = () => { if (inList) { html += '</ul>'; inList = false; } };
 
   for (const line of lines) {
     if (line.trim().startsWith('```')) {
       closeList();
       if (!inCode) { inCode = true; codeBuf = []; }
-      else {
-        html += `<pre><code>${escHtml(codeBuf.join('\n'))}</code></pre>`;
-        inCode = false;
-      }
+      else { html += `<pre><code>${escHtml(codeBuf.join('\n'))}</code></pre>`; inCode = false; }
       continue;
     }
     if (inCode) { codeBuf.push(line); continue; }
     if (!line.trim()) { closeList(); continue; }
     const h = line.match(/^(#{1,3})\s+(.*)$/);
-    if (h) {
-      closeList();
-      html += `<h${h[1].length}>${fmtInline(h[2])}</h${h[1].length}>`;
-      continue;
-    }
+    if (h) { closeList(); html += `<h${h[1].length}>${fmtInline(h[2])}</h${h[1].length}>`; continue; }
     const li = line.match(/^\s*[-*]\s+(.*)$/);
-    if (li) {
-      if (!inList) { html += '<ul>'; inList = true; }
-      html += `<li>${fmtInline(li[1])}</li>`;
-      continue;
-    }
+    if (li) { if (!inList) { html += '<ul>'; inList = true; } html += `<li>${fmtInline(li[1])}</li>`; continue; }
     closeList();
     html += `<p>${fmtInline(line)}</p>`;
   }
@@ -271,7 +264,6 @@ function renderMarkdown(md) {
   return html;
 }
 
-/* Parse unified diff into side-by-side split diff rows */
 function renderSplitDiff(patchText) {
   const lines = patchText.split('\n');
   const rows = [];
@@ -363,6 +355,53 @@ function applyHashRoute() {
   }
 }
 
+function hydrateChromeCounters() {
+  const s = DATA.meta.summary;
+  const mut = DATA.meta.mutation_summary;
+  const total = s.total_tasks;
+  document.getElementById('nav-count-tasks').textContent = String(total);
+  document.getElementById('nav-count-logs').textContent = String(s.total_trials);
+  document.getElementById('nav-count-ast').textContent = String((DATA.repository_analysis.modules || []).length);
+  document.getElementById('nav-count-sim').textContent = String(total);
+  document.getElementById('rail-status-sub').textContent = `${s.oracle_passed}/${total} Oracle 1.0 · ${s.nop_passed}/${total} NOP 0.0`;
+  document.getElementById('topbar-verified-lbl').textContent = `Harbor 0.25.0 · ${s.oracle_passed}/${total} Verified`;
+
+  // Dynamic 5-cell Ledger Strip
+  const segs = (n, cls) => Array.from({ length: n }, () => `<span class="seg ${cls}"></span>`).join('');
+  document.getElementById('overview-ledger').innerHTML = `
+    <div class="ledger-cell">
+      <div class="ledger-top"><span class="ledger-label">Harbor Lint</span><span class="ledger-badge pass">PASS</span></div>
+      <div class="ledger-val pass">${s.lint_passed} / ${total}</div>
+      <div class="seg-bar" aria-hidden="true">${segs(total, 'pass')}</div>
+      <div class="ledger-sub">schema ${escHtml(DATA.meta.schema_version)} · 0 warnings</div>
+    </div>
+    <div class="ledger-cell">
+      <div class="ledger-top"><span class="ledger-label">Docker NOP</span><span class="ledger-badge warn">BASE</span></div>
+      <div class="ledger-val">0.0</div>
+      <div class="ratio-bar" aria-hidden="true"><span class="ratio-seg warn" style="width:18%;"></span><span class="ratio-seg pass" style="width:82%;"></span></div>
+      <div class="ledger-sub">${s.total_f2p_tests} F2P fail · 0 reg fail</div>
+    </div>
+    <div class="ledger-cell">
+      <div class="ledger-top"><span class="ledger-label">Docker Oracle</span><span class="ledger-badge pass">100%</span></div>
+      <div class="ledger-val pass">${s.oracle_passed} / ${total}</div>
+      <div class="ratio-bar" aria-hidden="true"><span class="ratio-seg pass" style="width:100%;"></span></div>
+      <div class="ledger-sub">${s.total_f2p_tests} F2P + ${s.total_regression_tests.toLocaleString()} reg pass</div>
+    </div>
+    <div class="ledger-cell">
+      <div class="ledger-top"><span class="ledger-label">AST Mutants Killed</span><span class="ledger-badge accent">MUTATION</span></div>
+      <div class="ledger-val pass">${mut ? mut.overall_mutation_score.toFixed(1) + '%' : '—'}</div>
+      <div class="ratio-bar" aria-hidden="true"><span class="ratio-seg accent" style="width:${mut ? mut.overall_mutation_score : 0}%;"></span></div>
+      <div class="ledger-sub">${mut ? `${mut.total_killed}/${mut.total_mutants} mutants killed` : 'Pending audit'}</div>
+    </div>
+    <div class="ledger-cell">
+      <div class="ledger-top"><span class="ledger-label">Factory &amp; SHA-256</span><span class="ledger-badge pass">${DATA.meta.factory_tests_passed}/${DATA.meta.factory_tests_total}</span></div>
+      <div class="ledger-val">${s.checksums_matched} / ${total}</div>
+      <div class="seg-bar" aria-hidden="true">${segs(total, 'accent')}</div>
+      <div class="ledger-sub">NOP == Oracle SHA-256</div>
+    </div>
+  `;
+}
+
 async function init() {
   const res = await fetch('data.json');
   if (!res.ok) throw new Error(`HTTP ${res.status} loading data.json`);
@@ -373,6 +412,7 @@ async function init() {
     showToast(`Copied baseline SHA ${PINNED_SHA.slice(0, 12)}...`);
   };
 
+  hydrateChromeCounters();
   renderOverview();
   renderTaskExplorer();
   renderLogViewer();
@@ -391,6 +431,16 @@ function renderOverview() {
   document.getElementById('btn-jump-tasks').onclick = () => switchView('tasks');
   document.getElementById('btn-jump-playground').onclick = () => switchView('playground');
 
+  const tasksArr = Object.values(DATA.tasks);
+  const s = DATA.meta.summary;
+
+  // Populate pipeline task selector dynamically
+  const pipeSel = document.getElementById('pipe-task-select');
+  pipeSel.innerHTML = tasksArr.map(t =>
+    `<option value="${t.task_id}">${t.task_id} · ${escHtml(t.title.slice(0, 28))}${t.title.length > 28 ? '…' : ''}</option>`
+  ).join('');
+  pipeSel.value = pipeTaskId;
+
   const stopReplay = () => {
     if (pipeReplayTimer) {
       clearInterval(pipeReplayTimer);
@@ -402,7 +452,7 @@ function renderOverview() {
 
   const renderPipe = () => {
     const isOracle = pipeMode === 'oracle';
-    const task = DATA.tasks[pipeTaskId] || DATA.tasks.task_001;
+    const task = DATA.tasks[pipeTaskId] || tasksArr[0];
     const runMeta = isOracle ? task.final_oracle : task.final_nop;
     const modsShort = (task.patch_meta.modified_files || []).map(f => f.split('/').pop()).join(', ');
     const kb = ((task.patch_meta.patch_bytes || 0) / 1024).toFixed(1);
@@ -431,7 +481,7 @@ function renderOverview() {
     });
 
     document.getElementById('svg-stage0-sub').textContent = `Target: ${modsShort.slice(0, 22)}`;
-    document.getElementById('svg-stage0-chip').textContent = `patch ${kb} KB · clean`;
+    document.getElementById('svg-stage0-chip').textContent = `patch ${kb} KB · ${task.difficulty}`;
     document.getElementById('svg-stage1-sub').textContent = isOracle ? `solve.sh patches ${modsShort.split(',')[0]}` : 'Untouched baseline cf19179';
     document.getElementById('svg-stage3-sub').textContent = `${runMeta.feature_tests_passed} F2P + ${runMeta.regression_tests_passed} P2P pass`;
 
@@ -451,7 +501,7 @@ function renderOverview() {
     `;
 
     const consoleStageLines = [
-      `$ factory synthesize --task ${task.task_id} --target ${modsShort} → patch ${kb} KB verified in Git worktree`,
+      `$ factory synthesize --task ${task.task_id} --target ${modsShort} → patch ${kb} KB (${task.difficulty}, score ${task.complexity_score})`,
       isOracle
         ? `$ docker exec container-a /solution/solve.sh → git apply solution.patch (${modsShort}) [exit 0]`
         : `$ docker exec container-a nop-agent → /app/src left untouched at cf19179 [exit 0]`,
@@ -468,27 +518,20 @@ function renderOverview() {
     document.getElementById('btn-pipe-open-log').onclick = () => {
       logTaskId = task.task_id;
       logRunKey = isOracle ? 'final_oracle' : 'final_nop';
+      logViewMode = 'single';
       renderLogViewer();
       switchView('logs');
     };
   };
 
-  document.getElementById('pipe-task-select').onchange = (e) => {
-    pipeTaskId = e.target.value;
-    renderPipe();
-  };
+  pipeSel.onchange = (e) => { pipeTaskId = e.target.value; renderPipe(); };
   document.querySelectorAll('#pipeline-steps .pipe-step').forEach(b => {
     b.onclick = () => { stopReplay(); pipeStage = Number(b.dataset.stage); renderPipe(); };
   });
   document.querySelectorAll('#arch-svg .arch-node').forEach(g => {
     g.onclick = () => { stopReplay(); pipeStage = Number(g.dataset.node); renderPipe(); };
     g.onkeydown = (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        stopReplay();
-        pipeStage = Number(g.dataset.node);
-        renderPipe();
-      }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stopReplay(); pipeStage = Number(g.dataset.node); renderPipe(); }
     };
   });
   document.querySelectorAll('#pipe-mode-toggle .seg-toggle-btn').forEach(b => {
@@ -506,18 +549,14 @@ function renderOverview() {
     pipeStage = 0;
     renderPipe();
     pipeReplayTimer = setInterval(() => {
-      if (pipeStage >= PIPELINE_STAGES.length - 1) {
-        stopReplay();
-        return;
-      }
+      if (pipeStage >= PIPELINE_STAGES.length - 1) { stopReplay(); return; }
       pipeStage += 1;
       renderPipe();
     }, 900);
   };
   renderPipe();
 
-  // Chart 1: Multi-metric Benchmark Comparison
-  const tasksArr = Object.values(DATA.tasks);
+  // Chart 1: Multi-metric Benchmark Comparison (Tests / Patch KB / Runtime / Mutants)
   const renderCoverageChart = () => {
     document.querySelectorAll('#cov-metric-toggle .seg-toggle-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.metric === covMetric);
@@ -529,7 +568,7 @@ function renderOverview() {
         const f2p = t.final_oracle.feature_tests_passed || 0;
         const reg = t.final_oracle.regression_tests_passed || 0;
         const f2pPct = Math.max(8, Math.round((f2p / maxTotal) * 100));
-        const regPct = Math.max(10, Math.round((reg / maxTotal) * 100));
+        const regPct = Math.max(8, Math.round((reg / maxTotal) * 100));
         const kb = ((t.patch_meta.patch_bytes || 0) / 1024).toFixed(1);
         const pt = extractPytestSec(t.final_oracle.pytest_summary).toFixed(2) + 's';
         return `
@@ -560,7 +599,7 @@ function renderOverview() {
           </button>
         `;
       }).join('')}</div>`;
-    } else {
+    } else if (covMetric === 'runtime') {
       const maxS = Math.max(...tasksArr.map(t => extractPytestSec(t.final_oracle.pytest_summary)), 0.1);
       covEl.innerHTML = `<div class="cov-list">${tasksArr.map(t => {
         const sec = extractPytestSec(t.final_oracle.pytest_summary);
@@ -575,6 +614,21 @@ function renderOverview() {
           </button>
         `;
       }).join('')}</div>`;
+    } else {
+      covEl.innerHTML = `<div class="cov-list">${tasksArr.map(t => {
+        const m = t.mutation;
+        const sc = m ? m.mutation_score : 0;
+        const cls = sc >= 80 ? 'pass' : (sc >= 60 ? 'accent' : 'warn');
+        return `
+          <button type="button" class="cov-row" data-cov-task="${t.task_id}">
+            <div class="cov-head">
+              <span class="cov-id">${t.task_id} · <span style="font-family:var(--sans);font-weight:500;color:var(--ink-secondary);">${escHtml(t.title)}</span></span>
+              <span class="cov-meta">${m ? `${m.killed}/${m.total_mutants} killed (${sc.toFixed(1)}%)` : 'n/a'}</span>
+            </div>
+            <div class="cov-track"><span class="proof-fill ${cls}" style="width:${Math.max(8, sc)}%;"></span></div>
+          </button>
+        `;
+      }).join('')}</div>`;
     }
     covEl.querySelectorAll('[data-cov-task]').forEach(btn => {
       btn.onclick = () => { activeTaskId = btn.dataset.covTask; renderTaskExplorer(); switchView('tasks'); };
@@ -585,27 +639,26 @@ function renderOverview() {
   });
   renderCoverageChart();
 
-  // Chart 2: Docker Trial Reward Progression Matrix
+  // Chart 2: Reward Progression Matrix (Dynamic for all 8 tasks)
+  document.getElementById('prog-chart-sub').textContent = `${s.total_trials} sequential Docker trials · 0 exceptions · click any badge for raw log`;
+  document.getElementById('prog-verified-tag').textContent = `${s.oracle_passed}/${s.total_tasks} Verified`;
   const progEl = document.getElementById('chart-progression');
   progEl.innerHTML = `
     <table class="prog-table">
       <thead>
-        <tr>
-          <th>Task</th>
-          <th>Final NOP</th>
-          <th>Pre-CORR-2</th>
-          <th>Final Oracle</th>
-          <th>Trial Time</th>
-        </tr>
+        <tr><th>Task</th><th>Final NOP</th><th>Pre-CORR-2</th><th>Final Oracle</th><th>Trial</th></tr>
       </thead>
       <tbody>
         ${tasksArr.map(t => {
           const sec = durationSec(t.final_oracle.started_at, t.final_oracle.finished_at);
+          const preCell = t.initial_oracle
+            ? `<button type="button" class="prog-btn fail" data-prog-task="${t.task_id}" data-prog-run="initial_oracle">0.0 BUG</button>`
+            : `<span class="mono" style="font-size:11px;color:var(--ink-muted);" title="Authored after CORR-2 fix">post-CORR-2</span>`;
           return `
             <tr>
               <td><code class="mono">${t.task_id}</code></td>
               <td><button type="button" class="prog-btn warn" data-prog-task="${t.task_id}" data-prog-run="final_nop">0.0 BASE</button></td>
-              <td><button type="button" class="prog-btn fail" data-prog-task="${t.task_id}" data-prog-run="initial_oracle">0.0 BUG</button></td>
+              <td>${preCell}</td>
               <td><button type="button" class="prog-btn pass" data-prog-task="${t.task_id}" data-prog-run="final_oracle">1.0 PASS</button></td>
               <td class="mono" style="color:var(--ink-muted);font-size:11.5px;">${sec ? sec + 's' : '—'}</td>
             </tr>
@@ -624,14 +677,82 @@ function renderOverview() {
     };
   });
 
-  // Sortable & Searchable Validation Matrix
+  // 3-Column Quality Proof Strip
+  // Card A: Difficulty & Task-Type Calibration
+  const dc = s.difficulty_counts || {};
+  const tc = s.task_type_counts || {};
+  const tot = Math.max(s.total_tasks, 1);
+  document.getElementById('card-difficulty').innerHTML = `
+    <div class="proof-list">
+      ${[
+        ['Easy (< 38 complexity)', dc.easy || 0, 'pass'],
+        ['Medium (38–71 complexity)', dc.medium || 0, 'accent'],
+        ['Hard (≥ 72 complexity)', dc.hard || 0, 'warn'],
+      ].map(([lbl, cnt, cls]) => `
+        <div class="proof-row">
+          <div class="proof-head"><span class="proof-lbl">${lbl}</span><span class="proof-val">${cnt} / ${s.total_tasks} tasks</span></div>
+          <div class="proof-track"><div class="proof-fill ${cls}" style="width:${Math.round((cnt / tot) * 100)}%;"></div></div>
+        </div>
+      `).join('')}
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;padding-top:8px;border-top:1px solid var(--border);">
+        ${Object.entries(tc).map(([k, v]) => `<span class="tag">${escHtml(k)}: ${v}</span>`).join('')}
+        <span class="tag accent">${(s.modules_covered || []).length} Click modules covered</span>
+      </div>
+    </div>
+  `;
+
+  // Card B: AST Patch Mutation Audit
+  const ms = DATA.meta.mutation_summary;
+  document.getElementById('mut-overall-tag').textContent = ms ? `${ms.total_killed}/${ms.total_mutants} · ${ms.overall_mutation_score.toFixed(1)}%` : 'n/a';
+  document.getElementById('card-mutation').innerHTML = `
+    <div class="proof-list">
+      ${tasksArr.map(t => {
+        const m = t.mutation;
+        const sc = m ? m.mutation_score : 0;
+        const cls = sc >= 80 ? 'pass' : (sc >= 60 ? 'accent' : 'warn');
+        return `
+          <div class="proof-row">
+            <div class="proof-head">
+              <span class="proof-lbl mono">${t.task_id}</span>
+              <span class="proof-val">${m ? `${m.killed}/${m.total_mutants} killed (${sc.toFixed(0)}%)` : '—'}</span>
+            </div>
+            <div class="proof-track"><div class="proof-fill ${cls}" style="width:${Math.max(4, sc)}%;"></div></div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  // Card C: Multi-Repository Adapter Layer
+  const adapters = DATA.meta.adapters || [];
+  document.getElementById('card-adapters').innerHTML = `
+    <div class="proof-list">
+      ${adapters.map(a => `
+        <div class="adapter-item">
+          <div class="adapter-top">
+            <span>${escHtml(a.name)}</span>
+            <span class="tag ${a.language === 'python' ? 'pass' : 'accent'}">${escHtml(a.language)}</span>
+          </div>
+          <div class="adapter-meta">Image: ${escHtml(a.base_image)} · Runner: ${escHtml(a.test_framework)}</div>
+          <div class="adapter-meta">Targets: ${escHtml((a.example_repos || []).join(', '))} · Sync: ${escHtml((a.artifact_paths || []).join(', '))}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  // Sortable, Filterable & Searchable Validation Matrix
   const renderMatrix = () => {
     const q = (document.getElementById('matrix-search').value || '').trim().toLowerCase();
     const sortBy = document.getElementById('matrix-sort').value;
-    const filtered = tasksArr.filter(t => !q || (t.task_id + ' ' + t.title + ' ' + t.final_oracle.pytest_summary).toLowerCase().includes(q));
+    const filtered = tasksArr.filter(t => {
+      if (matrixDiffFilter !== 'all' && t.difficulty !== matrixDiffFilter) return false;
+      return !q || (t.task_id + ' ' + t.title + ' ' + t.difficulty + ' ' + t.task_type + ' ' + (t.tags || []).join(' ')).toLowerCase().includes(q);
+    });
     filtered.sort((a, b) => {
+      if (sortBy === 'complexity') return (b.complexity_score || 0) - (a.complexity_score || 0);
       if (sortBy === 'f2p') return (b.final_oracle.feature_tests_passed || 0) - (a.final_oracle.feature_tests_passed || 0);
       if (sortBy === 'reg') return (b.final_oracle.regression_tests_passed || 0) - (a.final_oracle.regression_tests_passed || 0);
+      if (sortBy === 'mutation') return ((b.mutation?.mutation_score || 0) - (a.mutation?.mutation_score || 0));
       if (sortBy === 'patch') return (b.patch_meta.patch_bytes || 0) - (a.patch_meta.patch_bytes || 0);
       return a.task_id.localeCompare(b.task_id);
     });
@@ -639,22 +760,25 @@ function renderOverview() {
     const tbody = document.getElementById('matrix-tbody');
     tbody.innerHTML = '';
     if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="8" style="color:var(--ink-muted);">No matching tasks.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" style="color:var(--ink-muted);">No matching tasks.</td></tr>';
       return;
     }
     filtered.forEach(t => {
       const fn = t.final_nop;
       const fo = t.final_oracle;
+      const mut = t.mutation;
+      const mutCls = mut && mut.mutation_score >= 80 ? 'pass' : (mut && mut.mutation_score >= 60 ? 'accent' : 'warn');
       const tr = document.createElement('tr');
       tr.className = 'clickable';
       tr.innerHTML = `
         <td><code class="mono">${t.task_id}</code></td>
         <td style="font-weight:600;">${escHtml(t.title)}</td>
+        <td><span class="tag ${diffTagClass(t.difficulty)}" title="Score ${t.complexity_score} · ${t.task_type}">${escHtml(t.difficulty)}</span></td>
         <td><span class="tag pass"><span class="status-dot pass"></span>PASS</span></td>
         <td><span class="tag warn">${fn.reward.toFixed(1)}</span></td>
-        <td style="font-family:var(--mono);font-size:12px;color:var(--ink-secondary);">${escHtml(fn.pytest_summary)}</td>
         <td><span class="tag pass">${fo.reward.toFixed(1)}</span></td>
-        <td style="font-family:var(--mono);font-size:12px;color:var(--pass);">${escHtml(fo.pytest_summary)}</td>
+        <td><span class="tag ${mutCls}">${mut ? `${mut.killed}/${mut.total_mutants}` : '—'}</span></td>
+        <td style="font-family:var(--mono);font-size:11.5px;color:var(--pass);">${escHtml(fo.pytest_summary)}</td>
         <td style="white-space:nowrap;">
           <button class="btn sm" data-inspect="${t.task_id}">Files</button>
           <button class="btn sm" data-log="${t.task_id}">Logs</button>
@@ -676,30 +800,28 @@ function renderOverview() {
       tbody.appendChild(tr);
     });
   };
+  document.querySelectorAll('#matrix-diff-chips .filter-chip').forEach(btn => {
+    btn.onclick = () => {
+      matrixDiffFilter = btn.dataset.mdiff;
+      document.querySelectorAll('#matrix-diff-chips .filter-chip').forEach(x => x.classList.toggle('active', x === btn));
+      renderMatrix();
+    };
+  });
   document.getElementById('matrix-search').oninput = renderMatrix;
   document.getElementById('matrix-sort').onchange = renderMatrix;
   renderMatrix();
 
   // Audit Cards
-  document.getElementById('corrections-grid').innerHTML = DATA.meta.corrections.map(c => `
+  document.getElementById('corrections-grid').innerHTML = (DATA.meta.corrections || []).map(c => `
     <article class="audit-card">
       <div class="audit-card-head">
         <h3>${escHtml(c.id)} · ${c.id === 'CORR-1' ? 'Baseline Pytest Collection Errors' : 'Separate-Verifier Artifact Handoff'}</h3>
         <span class="tag pass"><span class="status-dot pass"></span>Resolved</span>
       </div>
       <div class="audit-steps">
-        <div class="audit-step">
-          <span class="audit-dot obs">1</span>
-          <div><div class="audit-step-lbl">Observed Issue</div><div class="audit-step-txt">${escHtml(c.issue)}</div></div>
-        </div>
-        <div class="audit-step">
-          <span class="audit-dot fix">2</span>
-          <div><div class="audit-step-lbl">Fix Applied</div><div class="audit-step-txt">${escHtml(c.fix)}</div></div>
-        </div>
-        <div class="audit-step">
-          <span class="audit-dot ver">3</span>
-          <div><div class="audit-step-lbl">Verification</div><div class="audit-step-txt">${escHtml(c.verification)}</div></div>
-        </div>
+        <div class="audit-step"><span class="audit-dot obs">1</span><div><div class="audit-step-lbl">Observed Issue</div><div class="audit-step-txt">${escHtml(c.issue)}</div></div></div>
+        <div class="audit-step"><span class="audit-dot fix">2</span><div><div class="audit-step-lbl">Fix Applied</div><div class="audit-step-txt">${escHtml(c.fix)}</div></div></div>
+        <div class="audit-step"><span class="audit-dot ver">3</span><div><div class="audit-step-lbl">Verification</div><div class="audit-step-txt">${escHtml(c.verification)}</div></div></div>
       </div>
     </article>
   `).join('');
@@ -716,7 +838,7 @@ function renderTaskExplorer() {
     btn.innerHTML = `
       <div class="task-row-id">
         <span class="task-id-lockup">${TASK_ICONS[t.task_id] || ''}${t.task_id}</span>
-        <span class="tag pass" style="font-size:10px;padding:1px 6px;">1.0 PASS</span>
+        <span class="tag ${diffTagClass(t.difficulty)}" style="font-size:10px;padding:1px 6px;">${escHtml(t.difficulty)}</span>
       </div>
       <div class="task-row-title">${escHtml(t.title)}</div>
       <div class="task-row-foot">
@@ -732,8 +854,8 @@ function renderTaskExplorer() {
   document.getElementById('exp-title').textContent = `${task.task_id} — ${task.title}`;
   document.getElementById('exp-meta').innerHTML =
     `SHA-256 <code class="mono">${task.checksum.slice(0, 14)}</code> · ` +
-    `Modified: <code class="mono">${(task.patch_meta.modified_files || []).join(', ')}</code> · ` +
-    `Oracle: ${escHtml(task.final_oracle.pytest_summary)}`;
+    `Calibrated: <code class="mono">${escHtml(task.difficulty)} (${task.complexity_score}) · ${escHtml(task.task_type)}</code> · ` +
+    `Modified: <code class="mono">${(task.patch_meta.modified_files || []).join(', ')}</code>`;
   document.getElementById('btn-download-zip').href = task.download_url;
   document.getElementById('btn-open-logs').onclick = () => {
     logTaskId = activeTaskId;
@@ -741,7 +863,6 @@ function renderTaskExplorer() {
     switchView('logs');
   };
 
-  // Reproducible CLI bar
   const updateCli = () => {
     const cmd = `harbor run -p tasks/${activeTaskId} -a ${cliAgent}`;
     document.getElementById('exp-harbor-cmd').textContent = cmd;
@@ -761,7 +882,6 @@ function renderTaskExplorer() {
   });
   updateCli();
 
-  // File tabs
   const tabsEl = document.getElementById('explorer-file-tabs');
   tabsEl.innerHTML = '';
   FILE_ORDER.forEach(fname => {
@@ -791,7 +911,6 @@ function renderTaskExplorer() {
     statsEl.innerHTML = `<span>${lang.toUpperCase()}</span><span>${lines.length} lines · ${content.length} B</span>`;
   }
 
-  // Adaptive mode toggle (Diff Split or Markdown Preview)
   const modeWrap = document.getElementById('ide-mode-toggle');
   const btnA = document.getElementById('btn-ide-mode-a');
   const btnB = document.getElementById('btn-ide-mode-b');
@@ -904,6 +1023,15 @@ function renderLogViewer() {
     b.onclick = () => { logViewMode = b.dataset.lmode; renderLogViewer(); };
   });
 
+  const task = DATA.tasks[logTaskId];
+  const hasInitial = Boolean(task.initial_oracle && task.logs.initial_oracle);
+  if (logRunKey === 'initial_oracle' && !hasInitial) {
+    logRunKey = 'final_oracle';
+  }
+  const initBtn = document.getElementById('btn-run-initial');
+  initBtn.disabled = !hasInitial;
+  initBtn.title = hasInitial ? 'Inspect pre-CORR-2 Oracle trial' : 'Authored post-CORR-2 (no pre-fix bug)';
+
   const isCmp = logViewMode === 'compare';
   document.getElementById('log-single-panel').hidden = isCmp;
   document.getElementById('log-compare-panel').hidden = !isCmp;
@@ -912,12 +1040,9 @@ function renderLogViewer() {
 
   document.querySelectorAll('#log-run-buttons .btn').forEach(b => {
     b.classList.toggle('active', b.dataset.run === logRunKey);
-    b.onclick = () => { logRunKey = b.dataset.run; renderLogViewer(); };
+    b.onclick = () => { if (!b.disabled) { logRunKey = b.dataset.run; renderLogViewer(); } };
   });
 
-  const task = DATA.tasks[logTaskId];
-
-  // Always keep Single panel updated so DOM queries are always fresh
   const runMeta = task[logRunKey] || task.final_oracle;
   const rawLog = task.logs[logRunKey] || '';
   const checksumMatch = task.final_nop.task_checksum === task.final_oracle.task_checksum;
@@ -1019,10 +1144,15 @@ function renderLogViewer() {
   };
   applyLogFilter();
 
-  // Compare panel rendering
+  // Compare panel
+  const cmpPair = document.getElementById('log-compare-pair');
+  const initOpt = cmpPair.querySelector('option[value="initial_vs_oracle"]');
+  if (initOpt) initOpt.disabled = !hasInitial;
+  if (!hasInitial && cmpPair.value === 'initial_vs_oracle') cmpPair.value = 'nop_vs_oracle';
+
   const renderCompare = () => {
-    const pair = document.getElementById('log-compare-pair').value;
-    const leftKey = pair === 'initial_vs_oracle' ? 'initial_oracle' : 'final_nop';
+    const pair = cmpPair.value;
+    const leftKey = (pair === 'initial_vs_oracle' && hasInitial) ? 'initial_oracle' : 'final_nop';
     const rightKey = 'final_oracle';
     const L = task[leftKey];
     const R = task[rightKey];
@@ -1056,7 +1186,7 @@ function renderLogViewer() {
     document.getElementById('cmp-left-log').innerHTML = formatLogLines(task.logs[leftKey] || '');
     document.getElementById('cmp-right-log').innerHTML = formatLogLines(task.logs[rightKey] || '');
   };
-  document.getElementById('log-compare-pair').onchange = renderCompare;
+  cmpPair.onchange = renderCompare;
   renderCompare();
 
   if (document.getElementById('view-logs').classList.contains('active')) {
@@ -1073,7 +1203,6 @@ function renderAstAndCandidates() {
   const selectedTitles = new Set(Object.values(DATA.tasks).map(t => t.title.toLowerCase()));
   const targetedMods = new Set(Object.values(DATA.tasks).flatMap(t => t.patch_meta.modified_files || []));
 
-  // Build global symbol index across all 17 AST modules for Baseline Absence Verifier
   const symbolIndex = [];
   mods.forEach(m => {
     (m.classes || []).forEach(c => {
@@ -1151,14 +1280,10 @@ function renderAstAndCandidates() {
         </div>
       </div>
     `;
-
-    if (document.getElementById('view-ast').classList.contains('active')) {
-      updateBreadcrumb('ast');
-    }
+    if (document.getElementById('view-ast').classList.contains('active')) updateBreadcrumb('ast');
   };
   document.getElementById('ast-insp-search').oninput = renderAstInspector;
 
-  // Top 8 Module Footprint Bar Chart (Clickable!)
   const topMods = [...mods].sort((a, b) => b.line_count - a.line_count).slice(0, 8);
   const maxLoc = Math.max(...topMods.map(m => m.line_count), 1);
   const chartEl = document.getElementById('ast-module-chart');
@@ -1179,7 +1304,6 @@ function renderAstAndCandidates() {
     btn.onclick = () => { activeAstMod = btn.dataset.astMod; renderAstInspector(); };
   });
 
-  // Live Baseline Symbol Absence Verifier
   const runSymbolCheck = () => {
     const raw = (document.getElementById('ast-symbol-input').value || '').trim();
     const box = document.getElementById('ast-symbol-result');
@@ -1225,18 +1349,21 @@ function renderAstAndCandidates() {
   };
   document.getElementById('ast-symbol-input').oninput = runSymbolCheck;
   document.querySelectorAll('[data-sym-ex]').forEach(btn => {
-    btn.onclick = () => {
-      document.getElementById('ast-symbol-input').value = btn.dataset.symEx;
-      runSymbolCheck();
-    };
+    btn.onclick = () => { document.getElementById('ast-symbol-input').value = btn.dataset.symEx; runSymbolCheck(); };
   });
   runSymbolCheck();
   renderAstInspector();
 
-  // Candidates Table
-  const isPackaged = (c) => [...selectedTitles].some(st =>
+  const isPackaged = (c) => Boolean(c.packaged_task_id) || [...selectedTitles].some(st =>
     st.includes(c.title.toLowerCase().slice(0, 22)) || c.title.toLowerCase().includes(st.slice(0, 22))
   );
+  const pkgCount = cands.filter(isPackaged).length;
+  const unpkgCount = cands.length - pkgCount;
+  document.getElementById('cand-total-lbl').textContent = String(cands.length);
+  document.getElementById('chip-cand-all').textContent = `All (${cands.length})`;
+  document.getElementById('chip-cand-pkg').textContent = `Packaged (${pkgCount})`;
+  document.getElementById('chip-cand-unpkg').textContent = `Candidate (${unpkgCount})`;
+
   const renderCands = () => {
     const q = document.getElementById('cand-search').value.trim().toLowerCase();
     const filtered = cands.filter(c => {
@@ -1270,7 +1397,6 @@ function renderAstAndCandidates() {
   document.getElementById('cand-search').oninput = renderCands;
   renderCands();
 
-  // Modules Table (Clickable rows -> AST Inspector!)
   document.getElementById('mod-count').textContent = mods.length;
   const maxModLoc = Math.max(...mods.map(m => m.line_count || 0), 1);
   const renderMods = () => {
@@ -1318,7 +1444,7 @@ function renderAstAndCandidates() {
   renderTfs();
 }
 
-/* ==================== VIEW 5: INTERACTIVE SANDBOX (ALL 5 TASKS) ==================== */
+/* ==================== VIEW 5: INTERACTIVE SANDBOX (ALL 8 TASKS) ==================== */
 function initPlayground() {
   document.querySelectorAll('.pg-tab').forEach(b => {
     b.onclick = () => {
@@ -1327,7 +1453,12 @@ function initPlayground() {
     };
   });
 
-  // 1. TaskQualityChecker
+  // 1. Dynamic TaskQualityChecker Presets (ALL tasks)
+  const qcBtns = document.getElementById('qc-preset-buttons');
+  qcBtns.innerHTML = Object.keys(DATA.tasks).map((tid, idx) =>
+    `<button class="btn sm ${idx === 0 ? 'active' : ''}" data-preset="${tid}">Load ${tid}</button>`
+  ).join('');
+
   const qcIn = document.getElementById('qc-input');
   const runQC = () => {
     const txt = qcIn.value;
@@ -1368,10 +1499,10 @@ function initPlayground() {
 
   qcIn.value = DATA.tasks[activeQcPreset].files['instruction.md'];
   qcIn.oninput = runQC;
-  document.querySelectorAll('[data-preset]').forEach(b => {
+  qcBtns.querySelectorAll('[data-preset]').forEach(b => {
     b.onclick = () => {
       activeQcPreset = b.dataset.preset;
-      document.querySelectorAll('[data-preset]').forEach(x => x.classList.toggle('active', x === b));
+      qcBtns.querySelectorAll('[data-preset]').forEach(x => x.classList.toggle('active', x === b));
       qcIn.value = DATA.tasks[activeQcPreset].files['instruction.md'];
       runQC();
     };
@@ -1388,7 +1519,7 @@ function initPlayground() {
   };
   runQC();
 
-  // 2A. Task 002 Fuzzy Prompt Simulator (exact Python difflib.SequenceMatcher contiguous-block ratio)
+  // 2A. Task 002 Fuzzy Prompt Simulator
   function similarity(a, b) {
     a = a.toLowerCase(); b = b.toLowerCase();
     if (!a.length || !b.length) return 0;
@@ -1412,14 +1543,12 @@ function initPlayground() {
     }
     return (2.0 * matchSum(0, a.length, 0, b.length)) / (a.length + b.length);
   }
-
   const runFuzzy = () => {
     const choices = document.getElementById('sim-choices').value.split(',').map(s => s.trim()).filter(Boolean);
     const val = document.getElementById('sim-input').value.trim();
     const out = document.getElementById('sim-prompt-out');
     const allScores = choices.map(c => ({ c, s: similarity(val, c) }));
     const scored = allScores.filter(x => x.s >= 0.6).sort((a, b) => b.s - a.s).slice(0, 3);
-
     if (choices.includes(val)) {
       out.innerHTML = `<span class="log-pass">Fruit (${escHtml(choices.join(', '))}): ${escHtml(val)}\nSelected: ${escHtml(val)}</span>`;
     } else {
@@ -1432,17 +1561,13 @@ function initPlayground() {
         `<span class="log-pass">${escHtml(hint)}</span>\n` +
         `suggest_similar_input() -> [${scored.map(x => `"${escHtml(x.c)}" (${(x.s * 100).toFixed(0)}%)`).join(', ')}]`;
     }
-
     document.getElementById('sim-fuzzy-bars').innerHTML = allScores.map(x => {
       const pct = Math.round(x.s * 100);
       const cls = x.c === val ? 'exact' : (x.s >= 0.6 ? 'match' : '');
       return `
         <div class="fuzzy-row">
           <span style="overflow:hidden;text-overflow:ellipsis;">${escHtml(x.c)}</span>
-          <div class="fuzzy-track">
-            <span class="fuzzy-cutoff" title="0.60 cutoff"></span>
-            <div class="fuzzy-fill ${cls}" style="width:${pct}%;"></div>
-          </div>
+          <div class="fuzzy-track"><span class="fuzzy-cutoff" title="0.60 cutoff"></span><div class="fuzzy-fill ${cls}" style="width:${pct}%;"></div></div>
           <span style="text-align:right;color:${x.s >= 0.6 ? 'var(--pass)' : 'var(--ink-muted)'};">${pct}%</span>
         </div>
       `;
@@ -1455,7 +1580,7 @@ function initPlayground() {
   });
   runFuzzy();
 
-  // 2B. Task 005 ETA Smoothing Simulator + Workload Profiles + Live SVG Sparkline
+  // 2B. Task 005 ETA Smoothing Simulator
   const runEta = () => {
     const alpha = parseFloat(document.getElementById('eta-slider').value);
     document.getElementById('eta-val-lbl').textContent = alpha.toFixed(2);
@@ -1478,9 +1603,7 @@ function initPlayground() {
       `<span class="log-pass">${escHtml(rendered)}</span>\n` +
       `Raw step times:      [${rawSteps.map(x => x.toFixed(1)).join(', ')}]\n` +
       `Smoothed (a=${alpha.toFixed(2)}):   [${smoothed.map(x => x.toFixed(2)).join(', ')}]`;
-
-    const W = 380, H = 92, padX = 22, padY = 12;
-    const maxY = 5.0;
+    const W = 380, H = 92, padX = 22, padY = 12, maxY = 5.0;
     const xAt = (i) => padX + (i / (rawSteps.length - 1)) * (W - padX * 2);
     const yAt = (v) => H - padY - (v / maxY) * (H - padY * 2);
     const rawPts = rawSteps.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
@@ -1507,44 +1630,32 @@ function initPlayground() {
   });
   runEta();
 
-  // 2C. Task 003 Prompt Predicate Retries Simulator (NEW!)
+  // 2C. Task 003 Prompt Predicate Retries Simulator
   const runPredicateSim = () => {
     const rule = document.getElementById('pred-rule').value;
     const retryMsg = document.getElementById('pred-msg').value.trim() || 'Invalid input, please try again.';
     const attempts = document.getElementById('pred-inputs').value.split(',').map(s => s.trim()).filter(Boolean);
     const trace = [];
     let accepted = null;
-
     for (let i = 0; i < attempts.length; i++) {
       const raw = attempts[i];
       trace.push(`Attempt #${i + 1} | Value: ${escHtml(raw)}`);
       if (rule === 'even') {
-        if (!/^-?\d+$/.test(raw)) {
-          trace.push(`  <span class="log-fail">Error: '${escHtml(raw)}' is not a valid integer.</span> (type conversion failed)`);
-          continue;
-        }
+        if (!/^-?\d+$/.test(raw)) { trace.push(`  <span class="log-fail">Error: '${escHtml(raw)}' is not a valid integer.</span>`); continue; }
         const n = parseInt(raw, 10);
-        if (n % 2 !== 0) {
-          trace.push(`  <span class="log-skip">Retry: ${escHtml(retryMsg)}</span> (predicate(${n}) -> False)`);
-          continue;
-        }
+        if (n % 2 !== 0) { trace.push(`  <span class="log-skip">Retry: ${escHtml(retryMsg)}</span> (predicate(${n}) -> False)`); continue; }
         accepted = n;
         trace.push(`  <span class="log-pass">predicate(${n}) -> True · Returned: ${n}</span>`);
         break;
       } else {
         const ok = rule === 'semver' ? raw.startsWith('v') : (rule === 'email' ? raw.includes('@') : raw.length >= 5);
-        if (!ok) {
-          trace.push(`  <span class="log-skip">Retry: ${escHtml(retryMsg)}</span> (predicate("${escHtml(raw)}") -> False)`);
-          continue;
-        }
+        if (!ok) { trace.push(`  <span class="log-skip">Retry: ${escHtml(retryMsg)}</span> (predicate("${escHtml(raw)}") -> False)`); continue; }
         accepted = raw;
         trace.push(`  <span class="log-pass">predicate("${escHtml(raw)}") -> True · Returned: "${escHtml(raw)}"</span>`);
         break;
       }
     }
-    if (accepted === null) {
-      trace.push(`<span class="log-fail">click.Abort: Input stream exhausted before predicate returned True.</span>`);
-    }
+    if (accepted === null) trace.push(`<span class="log-fail">click.Abort: Input stream exhausted before predicate returned True.</span>`);
     document.getElementById('sim-pred-out').innerHTML = trace.join('\n');
   };
   document.getElementById('pred-rule').onchange = runPredicateSim;
@@ -1560,29 +1671,20 @@ function initPlayground() {
   });
   runPredicateSim();
 
-  // 2D. Task 004 Stream Lifecycle Hooks & Auto-Cleanup Simulator (NEW!)
-  let streamOpen = false;
-  let streamBytes = 0;
+  // 2D. Task 004 Stream Lifecycle Hooks Simulator
+  let streamOpen = false, streamBytes = 0;
   let streamEvents = ['[ready] Configure hooks above and click "1. Open Stream".'];
-
-  const renderStreamOut = () => {
-    document.getElementById('sim-stream-out').innerHTML = streamEvents.join('\n');
-  };
+  const renderStreamOut = () => { document.getElementById('sim-stream-out').innerHTML = streamEvents.join('\n'); };
   const runTeardown = (fromError) => {
     const useOnClose = document.getElementById('hook-onclose').checked;
     const useCtx = document.getElementById('hook-ctx').checked;
     const throwCleanup = document.getElementById('hook-throw').checked;
-    if (!streamOpen) {
-      streamEvents.push(`<span class="log-skip">[noop] Stream is not open — open stream first.</span>`);
-      return renderStreamOut();
-    }
+    if (!streamOpen) { streamEvents.push(`<span class="log-skip">[noop] Stream is not open — open stream first.</span>`); return renderStreamOut(); }
     streamOpen = false;
     streamEvents.push(fromError
       ? `<span class="log-fail">[error] RuntimeError inside command body — entering finally/teardown!</span>`
       : `[close] stream.close() invoked after ${streamBytes} B written`);
-    if (useOnClose) {
-      streamEvents.push(`<span class="log-pass">  ↳ open_file(on_close): flushed buffer &amp; released file handle</span>`);
-    }
+    if (useOnClose) streamEvents.push(`<span class="log-pass">  ↳ open_file(on_close): flushed buffer &amp; released file handle</span>`);
     if (useCtx) {
       if (throwCleanup) {
         streamEvents.push(`<span class="log-fail">  ↳ ctx cleanup #1 raised ValueError (isolated; remaining handlers still run)</span>`);
@@ -1594,39 +1696,137 @@ function initPlayground() {
     renderStreamOut();
   };
   document.getElementById('btn-stream-open').onclick = () => {
-    streamOpen = true;
-    streamBytes = 0;
+    streamOpen = true; streamBytes = 0;
     streamEvents = [`<span class="log-pass">[open] click.open_file("report.log", "w", on_close=...) opened inside Context</span>`];
     renderStreamOut();
   };
   document.getElementById('btn-stream-write').onclick = () => {
-    if (!streamOpen) {
-      streamEvents.push(`<span class="log-fail">[error] ValueError: I/O operation on closed file (click Open Stream first)</span>`);
-    } else {
-      streamBytes += 64;
-      streamEvents.push(`[write] wrote 64 B chunk (buffered total: ${streamBytes} B)`);
-    }
+    if (!streamOpen) streamEvents.push(`<span class="log-fail">[error] ValueError: I/O operation on closed file (click Open Stream first)</span>`);
+    else { streamBytes += 64; streamEvents.push(`[write] wrote 64 B chunk (buffered total: ${streamBytes} B)`); }
     renderStreamOut();
   };
   document.getElementById('btn-stream-err').onclick = () => runTeardown(true);
   document.getElementById('btn-stream-close').onclick = () => runTeardown(false);
   document.getElementById('btn-stream-reset').onclick = () => {
-    streamOpen = false;
-    streamBytes = 0;
+    streamOpen = false; streamBytes = 0;
     streamEvents = ['[ready] Lifecycle trace cleared. Click "1. Open Stream" to begin.'];
     renderStreamOut();
   };
   renderStreamOut();
 
-  // 2E. Task 001 VirtualFileSystem Sandbox + Clickable File Tree
+  // 2E. Task 006 HelpFormatter Sorting & Empty-Section Pruning Simulator (NEW!)
+  const runFmtSim = () => {
+    const sortRows = document.getElementById('fmt-sort').checked;
+    const prune = document.getElementById('fmt-prune').checked;
+    const rawLines = document.getElementById('fmt-rows').value.split('\n');
+    let rows = rawLines.map(l => {
+      const [a = '', b = ''] = l.split('|');
+      return [a.trim(), b.trim()];
+    });
+    const beforeLen = rows.length;
+    if (prune) rows = rows.filter(([a, b]) => a.length > 0 || b.length > 0);
+    const prunedCnt = beforeLen - rows.length;
+    if (sortRows) rows = [...rows].sort((x, y) => x[0].toLowerCase().localeCompare(y[0].toLowerCase()));
+    const out = document.getElementById('sim-fmt-out');
+    if (prune && !rows.length) {
+      out.innerHTML = `<span class="log-skip">write_section_if_nonempty("Options", rows) -> False (pruned ${prunedCnt} blank row(s); buffer untouched)</span>`;
+      return;
+    }
+    const maxTerm = Math.max(...rows.map(r => r[0].length), 6);
+    const rendered = ['Options:', ...rows.map(([a, b]) => `  ${a.padEnd(maxTerm + 2)}${b}`)].join('\n');
+    out.innerHTML = `<span class="log-pass">wrote=True (pruned=${prunedCnt}, sort_rows=${sortRows})</span>\n${escHtml(rendered)}`;
+  };
+  document.getElementById('fmt-sort').onchange = runFmtSim;
+  document.getElementById('fmt-prune').onchange = runFmtSim;
+  document.getElementById('fmt-rows').oninput = runFmtSim;
+  runFmtSim();
+
+  // 2F. Task 007 ShellCompletion Dedupe, Priority & Bounds Simulator (NEW!)
+  const runScSim = () => {
+    const dedup = document.getElementById('sc-dedup').checked;
+    const ci = document.getElementById('sc-ci').checked;
+    const prio = document.getElementById('sc-prio').checked;
+    const maxItems = parseInt(document.getElementById('sc-max').value, 10);
+    document.getElementById('sc-max-lbl').textContent = String(maxItems);
+
+    const sample = [
+      { value: 'prod', type: 'plain', help: null, priority: 1 },
+      { value: 'PROD', type: 'plain', help: 'Production cluster (backfilled)', priority: 1 },
+      { value: 'staging', type: 'plain', help: 'Staging environment', priority: 10 },
+      { value: 'dev', type: 'plain', help: 'Local dev cluster', priority: 5 },
+      { value: 'prod', type: 'dir', help: 'Local ./prod directory', priority: 2 },
+    ];
+    let res = [];
+    const seen = new Map();
+    for (const item of sample.map(x => ({ ...x }))) {
+      if (dedup) {
+        const key = `${item.type}::${ci ? item.value.toLowerCase() : item.value}`;
+        if (seen.has(key)) {
+          const ex = seen.get(key);
+          if (!ex.help && item.help) ex.help = item.help;
+          continue;
+        }
+        seen.set(key, item);
+      }
+      res.push(item);
+    }
+    if (prio) res.sort((a, b) => (b.priority - a.priority) || a.value.toLowerCase().localeCompare(b.value.toLowerCase()));
+    res = res.slice(0, maxItems);
+    document.getElementById('sim-sc-out').innerHTML =
+      `<span class="log-pass">normalize_completions() -> ${res.length} item(s)</span>\n` +
+      (res.map(i => `[prio=${i.priority}] ${escHtml(i.value)} (${i.type}) — ${escHtml(i.help || '(no help)')}`).join('\n') || '(empty list)');
+  };
+  ['sc-dedup', 'sc-ci', 'sc-prio', 'sc-max'].forEach(id => {
+    const el = document.getElementById(id);
+    el.onchange = runScSim;
+    el.oninput = runScSim;
+  });
+  runScSim();
+
+  // 2G. Task 008 ValidatedParamType Multi-Error Diagnostics Simulator (NEW!)
+  const runCmpSim = () => {
+    const allErr = document.getElementById('cmp-all-err').checked;
+    const trim = document.getElementById('cmp-trim').checked;
+    const raw = document.getElementById('cmp-input').value;
+    const val = trim ? raw.trim().toLowerCase() : raw;
+    const rules = [
+      { name: 'min_len', ok: val.length >= 5, msg: `too short ('${val}', need >= 5)` },
+      { name: 'has_digit', ok: /\d/.test(val), msg: 'must contain a digit' },
+      { name: 'prefix_v', ok: val.startsWith('v'), msg: "must start with 'v'" },
+    ];
+    const errs = [];
+    for (const r of rules) {
+      if (!r.ok) {
+        errs.push(r.msg);
+        if (!allErr) break;
+      }
+    }
+    const out = document.getElementById('sim-cmp-out');
+    if (errs.length) {
+      out.innerHTML =
+        `ValidatedParamType.convert(${JSON.stringify(raw)}) -> transformed=${JSON.stringify(val)}\n` +
+        `<span class="log-fail">BadParameter: ${escHtml(errs.join('; '))}</span>\n` +
+        `Mode: ${allErr ? 'collect_all_errors=True (all failures aggregated)' : 'collect_all_errors=False (fail-fast)'}`;
+    } else {
+      out.innerHTML =
+        `ValidatedParamType.convert(${JSON.stringify(raw)}) -> transformed=${JSON.stringify(val)}\n` +
+        `<span class="log-pass">PASS (3/3 rules satisfied) -> returned ${JSON.stringify(val)}</span>`;
+    }
+  };
+  document.getElementById('cmp-all-err').onchange = runCmpSim;
+  document.getElementById('cmp-trim').onchange = runCmpSim;
+  document.getElementById('cmp-input').oninput = runCmpSim;
+  document.querySelectorAll('[data-cmp-ex]').forEach(btn => {
+    btn.onclick = () => { document.getElementById('cmp-input').value = btn.dataset.cmpEx; runCmpSim(); };
+  });
+  runCmpSim();
+
+  // 2H. Task 001 VirtualFileSystem Sandbox
   let vfs = { '': null, 'config.ini': '[settings]\ndebug=true' };
   const renderVfsTree = () => {
     const keys = Object.keys(vfs).filter(k => k !== '').sort();
     const tree = document.getElementById('vfs-tree');
-    if (!keys.length) {
-      tree.innerHTML = '<div style="color:var(--ink-muted);">(empty root /)</div>';
-      return;
-    }
+    if (!keys.length) { tree.innerHTML = '<div style="color:var(--ink-muted);">(empty root /)</div>'; return; }
     tree.innerHTML = keys.map(k => {
       const isDir = vfs[k] === null;
       return `
@@ -1685,10 +1885,7 @@ function initPlayground() {
     if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btn-vfs-run').click(); }
   });
   document.querySelectorAll('[data-vfs-ex]').forEach(btn => {
-    btn.onclick = () => {
-      document.getElementById('vfs-cmd').value = btn.dataset.vfsEx;
-      document.getElementById('btn-vfs-run').click();
-    };
+    btn.onclick = () => { document.getElementById('vfs-cmd').value = btn.dataset.vfsEx; document.getElementById('btn-vfs-run').click(); };
   });
   document.getElementById('btn-vfs-reset').onclick = () => {
     vfs = { '': null, 'config.ini': '[settings]\ndebug=true' };
@@ -1696,9 +1893,9 @@ function initPlayground() {
   };
   logVfs('VirtualFileSystem initialized in memory. Run mkdir, write, read, ls, or rm.');
 
-  // 3. Harbor Config Preview (Syntax Highlighted + Downloadable)
+  // 3. Harbor Config Preview
   const renderGen = () => {
-    const id = document.getElementById('gen-id').value.trim() || 'task_006';
+    const id = document.getElementById('gen-id').value.trim() || 'task_009';
     const title = document.getElementById('gen-title').value.trim() || 'New Click Feature';
     const reg = document.getElementById('gen-reg').value.trim() || 'tests/test_commands.py';
     const toml =
@@ -1713,7 +1910,8 @@ base_commit = "${PINNED_SHA}"
 license = "BSD-3-Clause"
 category = "software_engineering"
 difficulty = "medium"
-tags = ["python", "click", "cli"]
+task_type = "feature"
+tags = ["python", "click", "feature"]
 
 [verifier]
 environment_mode = "separate"
@@ -1785,9 +1983,9 @@ function initCommandPalette() {
     })),
     ...Object.values(DATA.tasks).flatMap(t => ([
       {
-        title: `${t.task_id} — ${t.title}`,
+        title: `${t.task_id} (${t.difficulty}) — ${t.title}`,
         sub: 'Task Package',
-        search: `${t.task_id} ${t.title} patch files`,
+        search: `${t.task_id} ${t.title} ${t.difficulty} ${t.task_type} patch files`,
         run: () => { activeTaskId = t.task_id; activeFile = 'solution/solution.patch'; renderTaskExplorer(); switchView('tasks'); },
       },
       {
@@ -1810,13 +2008,10 @@ function initCommandPalette() {
       run: () => { activeAstMod = m.relative_path; renderAstAndCandidates(); switchView('ast'); },
     })),
     {
-      title: 'Open All 5 Feature Simulators',
+      title: 'Open All 8 Feature Simulators',
       sub: 'Sandbox',
-      search: 'sandbox simulator fuzzy eta vfs predicate stream',
-      run: () => {
-        switchView('playground');
-        document.querySelector('.pg-tab[data-pg="sim"]')?.click();
-      },
+      search: 'sandbox simulator fuzzy eta vfs predicate stream formatting completion composite',
+      run: () => { switchView('playground'); document.querySelector('.pg-tab[data-pg="sim"]')?.click(); },
     },
   ];
 
@@ -1875,7 +2070,6 @@ function initCommandPalette() {
   });
 }
 
-/* ==================== KEYBOARD SHORTCUTS (?) ==================== */
 function initKeyboardShortcuts() {
   const kb = document.getElementById('keys-backdrop');
   const toggleKeys = () => {

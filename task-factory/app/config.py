@@ -87,10 +87,14 @@ class FactoryConfig:
             load_dotenv(env_file, override=False)
 
         workspace_root = root.parent
-        default_repo = workspace_root / "upstream" / "click"
-        if not (default_repo / ".git").exists() and (workspace_root.parent / "upstream" / "click" / ".git").exists():
-            workspace_root = workspace_root.parent
-            default_repo = workspace_root / "upstream" / "click"
+        candidates = (
+            workspace_root / "upstream" / "click",
+            workspace_root.parent / "upstream" / "click",
+            workspace_root.parent / "Innodata-Hackathon" / "upstream" / "click",
+        )
+        default_repo = next((p for p in candidates if (p / ".git").exists()), candidates[0])
+        if default_repo.parent.name == "upstream":
+            workspace_root = default_repo.parent.parent
         repo = (repository_path or default_repo).resolve()
 
         llm_cfg = LLMConfig(

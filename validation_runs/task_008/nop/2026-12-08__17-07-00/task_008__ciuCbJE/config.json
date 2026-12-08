@@ -1,0 +1,11 @@
+{
+    "task": {
+        "path": "tasks/task_008"
+    },
+    "trial_name": "task_008__ciuCbJE",
+    "trials_dir": "validation_runs/task_008/nop/2026-12-08__17-07-00",
+    "agent": {
+        "name": "nop"
+    },
+    "job_id": "cae013c4-b587-453d-aefa-09e07443585f"
+}

@@ -1,0 +1,7 @@
+[
+  "tests/test_feature.py::test_normalize_deduplicates_and_backfills_help",
+  "tests/test_feature.py::test_normalize_case_insensitive_deduplication",
+  "tests/test_feature.py::test_normalize_priority_sorting_and_non_numeric_fallback",
+  "tests/test_feature.py::test_normalize_max_items_bounding_and_validation",
+  "tests/test_feature.py::test_shell_complete_get_filtered_completions"
+]

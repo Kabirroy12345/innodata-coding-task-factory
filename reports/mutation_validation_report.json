@@ -1,0 +1,551 @@
+{
+  "summary": {
+    "tasks_audited": 8,
+    "total_mutants": 52,
+    "total_killed": 44,
+    "total_survived": 8,
+    "overall_mutation_score": 84.6
+  },
+  "tasks": {
+    "task_001": {
+      "task_id": "task_001",
+      "total_mutants": 8,
+      "killed": 8,
+      "survived": 0,
+      "mutation_score": 100.0,
+      "mutants": [
+        {
+          "mutant_id": "task_001_M01",
+          "relative_file": "src/click/testing.py",
+          "lineno": 327,
+          "operator": "ReturnNone",
+          "description": "return expr -> return None",
+          "status": "killed",
+          "duration_sec": 0.308
+        },
+        {
+          "mutant_id": "task_001_M02",
+          "relative_file": "src/click/testing.py",
+          "lineno": 331,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.308
+        },
+        {
+          "mutant_id": "task_001_M03",
+          "relative_file": "src/click/testing.py",
+          "lineno": 344,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.308
+        },
+        {
+          "mutant_id": "task_001_M04",
+          "relative_file": "src/click/testing.py",
+          "lineno": 354,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.351
+        },
+        {
+          "mutant_id": "task_001_M05",
+          "relative_file": "src/click/testing.py",
+          "lineno": 366,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.314
+        },
+        {
+          "mutant_id": "task_001_M06",
+          "relative_file": "src/click/testing.py",
+          "lineno": 373,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.315
+        },
+        {
+          "mutant_id": "task_001_M07",
+          "relative_file": "src/click/testing.py",
+          "lineno": 375,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.3
+        },
+        {
+          "mutant_id": "task_001_M08",
+          "relative_file": "src/click/testing.py",
+          "lineno": 377,
+          "operator": "ReturnNone",
+          "description": "return expr -> return None",
+          "status": "killed",
+          "duration_sec": 0.317
+        }
+      ]
+    },
+    "task_002": {
+      "task_id": "task_002",
+      "total_mutants": 8,
+      "killed": 5,
+      "survived": 3,
+      "mutation_score": 62.5,
+      "mutants": [
+        {
+          "mutant_id": "task_002_M01",
+          "relative_file": "src/click/_termui_impl.py",
+          "lineno": 38,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.291
+        },
+        {
+          "mutant_id": "task_002_M02",
+          "relative_file": "src/click/_termui_impl.py",
+          "lineno": 42,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.291
+        },
+        {
+          "mutant_id": "task_002_M03",
+          "relative_file": "src/click/_termui_impl.py",
+          "lineno": 51,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.293
+        },
+        {
+          "mutant_id": "task_002_M04",
+          "relative_file": "src/click/_termui_impl.py",
+          "lineno": 62,
+          "operator": "ReturnNone",
+          "description": "return expr -> return None",
+          "status": "killed",
+          "duration_sec": 0.3
+        },
+        {
+          "mutant_id": "task_002_M05",
+          "relative_file": "src/click/termui.py",
+          "lineno": 150,
+          "operator": "BoolConstFlip",
+          "description": "True -> False",
+          "status": "survived",
+          "duration_sec": 0.303
+        },
+        {
+          "mutant_id": "task_002_M06",
+          "relative_file": "src/click/termui.py",
+          "lineno": 166,
+          "operator": "BoolConstFlip",
+          "description": "True -> False",
+          "status": "survived",
+          "duration_sec": 0.293
+        },
+        {
+          "mutant_id": "task_002_M07",
+          "relative_file": "src/click/termui.py",
+          "lineno": 181,
+          "operator": "BoolConstFlip",
+          "description": "True -> False",
+          "status": "survived",
+          "duration_sec": 0.307
+        },
+        {
+          "mutant_id": "task_002_M08",
+          "relative_file": "src/click/termui.py",
+          "lineno": 279,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.299
+        }
+      ]
+    },
+    "task_003": {
+      "task_id": "task_003",
+      "total_mutants": 3,
+      "killed": 3,
+      "survived": 0,
+      "mutation_score": 100.0,
+      "mutants": [
+        {
+          "mutant_id": "task_003_M01",
+          "relative_file": "src/click/termui.py",
+          "lineno": 283,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.324
+        },
+        {
+          "mutant_id": "task_003_M02",
+          "relative_file": "src/click/termui.py",
+          "lineno": 284,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.285
+        },
+        {
+          "mutant_id": "task_003_M03",
+          "relative_file": "src/click/termui.py",
+          "lineno": 283,
+          "operator": "BoolOpFlip",
+          "description": "and -> or",
+          "status": "killed",
+          "duration_sec": 0.277
+        }
+      ]
+    },
+    "task_004": {
+      "task_id": "task_004",
+      "total_mutants": 6,
+      "killed": 2,
+      "survived": 4,
+      "mutation_score": 33.3,
+      "mutants": [
+        {
+          "mutant_id": "task_004_M01",
+          "relative_file": "src/click/core.py",
+          "lineno": 704,
+          "operator": "ReturnNone",
+          "description": "return expr -> return None",
+          "status": "killed",
+          "duration_sec": 0.32
+        },
+        {
+          "mutant_id": "task_004_M02",
+          "relative_file": "src/click/core.py",
+          "lineno": 701,
+          "operator": "ReturnNone",
+          "description": "return expr -> return None",
+          "status": "survived",
+          "duration_sec": 0.298
+        },
+        {
+          "mutant_id": "task_004_M03",
+          "relative_file": "src/click/utils.py",
+          "lineno": 178,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "survived",
+          "duration_sec": 0.3
+        },
+        {
+          "mutant_id": "task_004_M04",
+          "relative_file": "src/click/utils.py",
+          "lineno": 250,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.305
+        },
+        {
+          "mutant_id": "task_004_M05",
+          "relative_file": "src/click/utils.py",
+          "lineno": 258,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "survived",
+          "duration_sec": 0.338
+        },
+        {
+          "mutant_id": "task_004_M06",
+          "relative_file": "src/click/utils.py",
+          "lineno": 137,
+          "operator": "BoolConstFlip",
+          "description": "False -> True",
+          "status": "survived",
+          "duration_sec": 0.312
+        }
+      ]
+    },
+    "task_005": {
+      "task_id": "task_005",
+      "total_mutants": 4,
+      "killed": 3,
+      "survived": 1,
+      "mutation_score": 75.0,
+      "mutants": [
+        {
+          "mutant_id": "task_005_M01",
+          "relative_file": "src/click/_termui_impl.py",
+          "lineno": 70,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.418
+        },
+        {
+          "mutant_id": "task_005_M02",
+          "relative_file": "src/click/_termui_impl.py",
+          "lineno": 334,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.402
+        },
+        {
+          "mutant_id": "task_005_M03",
+          "relative_file": "src/click/_termui_impl.py",
+          "lineno": 264,
+          "operator": "ReturnNone",
+          "description": "return expr -> return None",
+          "status": "survived",
+          "duration_sec": 0.4
+        },
+        {
+          "mutant_id": "task_005_M04",
+          "relative_file": "src/click/_termui_impl.py",
+          "lineno": 334,
+          "operator": "BoolOpFlip",
+          "description": "and -> or",
+          "status": "killed",
+          "duration_sec": 0.381
+        }
+      ]
+    },
+    "task_006": {
+      "task_id": "task_006",
+      "total_mutants": 8,
+      "killed": 8,
+      "survived": 0,
+      "mutation_score": 100.0,
+      "mutants": [
+        {
+          "mutant_id": "task_006_M01",
+          "relative_file": "src/click/formatting.py",
+          "lineno": 247,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.311
+        },
+        {
+          "mutant_id": "task_006_M02",
+          "relative_file": "src/click/formatting.py",
+          "lineno": 296,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.327
+        },
+        {
+          "mutant_id": "task_006_M03",
+          "relative_file": "src/click/formatting.py",
+          "lineno": 305,
+          "operator": "ReturnNone",
+          "description": "return expr -> return None",
+          "status": "killed",
+          "duration_sec": 0.359
+        },
+        {
+          "mutant_id": "task_006_M04",
+          "relative_file": "src/click/formatting.py",
+          "lineno": 234,
+          "operator": "BoolConstFlip",
+          "description": "False -> True",
+          "status": "killed",
+          "duration_sec": 0.337
+        },
+        {
+          "mutant_id": "task_006_M05",
+          "relative_file": "src/click/formatting.py",
+          "lineno": 284,
+          "operator": "BoolConstFlip",
+          "description": "False -> True",
+          "status": "killed",
+          "duration_sec": 0.311
+        },
+        {
+          "mutant_id": "task_006_M06",
+          "relative_file": "src/click/formatting.py",
+          "lineno": 297,
+          "operator": "ReturnNone",
+          "description": "return expr -> return None",
+          "status": "killed",
+          "duration_sec": 0.349
+        },
+        {
+          "mutant_id": "task_006_M07",
+          "relative_file": "src/click/formatting.py",
+          "lineno": 294,
+          "operator": "BoolOpFlip",
+          "description": "or -> and",
+          "status": "killed",
+          "duration_sec": 0.333
+        },
+        {
+          "mutant_id": "task_006_M08",
+          "relative_file": "src/click/formatting.py",
+          "lineno": 305,
+          "operator": "BoolConstFlip",
+          "description": "True -> False",
+          "status": "killed",
+          "duration_sec": 0.316
+        }
+      ]
+    },
+    "task_007": {
+      "task_id": "task_007",
+      "total_mutants": 8,
+      "killed": 8,
+      "survived": 0,
+      "mutation_score": 100.0,
+      "mutants": [
+        {
+          "mutant_id": "task_007_M01",
+          "relative_file": "src/click/shell_completion.py",
+          "lineno": 119,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.366
+        },
+        {
+          "mutant_id": "task_007_M02",
+          "relative_file": "src/click/shell_completion.py",
+          "lineno": 137,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.392
+        },
+        {
+          "mutant_id": "task_007_M03",
+          "relative_file": "src/click/shell_completion.py",
+          "lineno": 145,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.402
+        },
+        {
+          "mutant_id": "task_007_M04",
+          "relative_file": "src/click/shell_completion.py",
+          "lineno": 147,
+          "operator": "ReturnNone",
+          "description": "return expr -> return None",
+          "status": "killed",
+          "duration_sec": 0.369
+        },
+        {
+          "mutant_id": "task_007_M05",
+          "relative_file": "src/click/shell_completion.py",
+          "lineno": 107,
+          "operator": "BoolConstFlip",
+          "description": "True -> False",
+          "status": "killed",
+          "duration_sec": 0.366
+        },
+        {
+          "mutant_id": "task_007_M06",
+          "relative_file": "src/click/shell_completion.py",
+          "lineno": 108,
+          "operator": "BoolConstFlip",
+          "description": "True -> False",
+          "status": "killed",
+          "duration_sec": 0.359
+        },
+        {
+          "mutant_id": "task_007_M07",
+          "relative_file": "src/click/shell_completion.py",
+          "lineno": 110,
+          "operator": "BoolConstFlip",
+          "description": "False -> True",
+          "status": "killed",
+          "duration_sec": 0.385
+        },
+        {
+          "mutant_id": "task_007_M08",
+          "relative_file": "src/click/shell_completion.py",
+          "lineno": 126,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.327
+        }
+      ]
+    },
+    "task_008": {
+      "task_id": "task_008",
+      "total_mutants": 7,
+      "killed": 7,
+      "survived": 0,
+      "mutation_score": 100.0,
+      "mutants": [
+        {
+          "mutant_id": "task_008_M01",
+          "relative_file": "src/click/core.py",
+          "lineno": 2476,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.354
+        },
+        {
+          "mutant_id": "task_008_M02",
+          "relative_file": "src/click/core.py",
+          "lineno": 2490,
+          "operator": "ReturnNone",
+          "description": "return expr -> return None",
+          "status": "killed",
+          "duration_sec": 0.349
+        },
+        {
+          "mutant_id": "task_008_M03",
+          "relative_file": "src/click/core.py",
+          "lineno": 2464,
+          "operator": "BoolConstFlip",
+          "description": "True -> False",
+          "status": "killed",
+          "duration_sec": 0.346
+        },
+        {
+          "mutant_id": "task_008_M04",
+          "relative_file": "src/click/types.py",
+          "lineno": 1444,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.388
+        },
+        {
+          "mutant_id": "task_008_M05",
+          "relative_file": "src/click/types.py",
+          "lineno": 1458,
+          "operator": "BranchNegate",
+          "description": "if cond -> if not (cond)",
+          "status": "killed",
+          "duration_sec": 0.369
+        },
+        {
+          "mutant_id": "task_008_M06",
+          "relative_file": "src/click/types.py",
+          "lineno": 1506,
+          "operator": "ReturnNone",
+          "description": "return expr -> return None",
+          "status": "killed",
+          "duration_sec": 0.336
+        },
+        {
+          "mutant_id": "task_008_M07",
+          "relative_file": "src/click/types.py",
+          "lineno": 1524,
+          "operator": "ReturnNone",
+          "description": "return expr -> return None",
+          "status": "killed",
+          "duration_sec": 0.333
+        }
+      ]
+    }
+  }
+}

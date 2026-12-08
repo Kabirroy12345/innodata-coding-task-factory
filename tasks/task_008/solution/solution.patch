@@ -1,0 +1,176 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..d74b9aa 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2455,6 +2455,40 @@ class Parameter(ABC):
+         """
+         return self.name
+ 
++    def add_validator(
++        self,
++        check: cabc.Callable[[t.Any], bool] | types.ValidationRule,
++        message: str = "Validation failed for value '{value}'.",
++        *,
++        name: str = "validator",
++        collect_all_errors: bool = True,
++    ) -> Parameter:
++        """Attach a composable validation rule to this parameter's ``ParamType``.
++
++        Wraps ``self.type`` in a :class:`click.types.ValidatedParamType` (or
++        appends to an existing one) and returns ``self`` for fluent chaining.
++        """
++        rule = (
++            check
++            if isinstance(check, types.ValidationRule)
++            else types.ValidationRule(check, message=message, name=name)
++        )
++        if isinstance(self.type, types.ValidatedParamType):
++            self.type = types.ValidatedParamType(
++                self.type.base_type,
++                (*self.type.rules, rule),
++                collect_all_errors=collect_all_errors,
++                transform=self.type.transform,
++                name=self.type.name,
++            )
++        else:
++            self.type = types.ValidatedParamType(
++                self.type,
++                (rule,),
++                collect_all_errors=collect_all_errors,
++            )
++        return self
++
+     def make_metavar(self, ctx: Context) -> str:
+         if self.metavar is not None:
+             return self.metavar
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..02522b1 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1430,6 +1430,126 @@ BOOL: t.Final[BoolParamType] = BoolParamType()
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
+ 
+ 
++class ValidationRule:
++    """Named validation predicate with templated diagnostic messaging."""
++
++    def __init__(
++        self,
++        check: cabc.Callable[[t.Any], bool],
++        message: str = "Validation failed for value '{value}'.",
++        *,
++        name: str = "rule",
++        catch_exceptions: bool = True,
++    ) -> None:
++        if not callable(check):
++            raise TypeError("ValidationRule check must be callable")
++        self.check = check
++        self.message = message
++        self.name = name
++        self.catch_exceptions = catch_exceptions
++
++    def validate(self, value: t.Any) -> str | None:
++        try:
++            ok = bool(self.check(value))
++        except Exception as exc:
++            if not self.catch_exceptions:
++                raise
++            return f"{self.name}: {exc}"
++        if ok:
++            return None
++        try:
++            return self.message.format(value=value, name=self.name)
++        except Exception:
++            return self.message
++
++
++class ValidatedParamType(ParamType[t.Any]):
++    """Wraps a base ``ParamType`` with an ordered pipeline of validation rules.
++
++    Runs ``base_type.convert`` first, applies an optional ``transform`` function,
++    and then executes every ``ValidationRule`` in sequence. When
++    ``collect_all_errors=True``, all failing rule diagnostics are aggregated
++    into a single ``BadParameter`` error message instead of stopping at the first.
++    """
++
++    def __init__(
++        self,
++        base_type: ParamType[t.Any] | t.Any,
++        rules: cabc.Sequence[ValidationRule | cabc.Callable[[t.Any], bool]] = (),
++        *,
++        collect_all_errors: bool = True,
++        transform: cabc.Callable[[t.Any], t.Any] | None = None,
++        name: str | None = None,
++    ) -> None:
++        self.base_type: ParamType[t.Any] = convert_type(base_type)
++        self.rules: tuple[ValidationRule, ...] = tuple(
++            r if isinstance(r, ValidationRule) else ValidationRule(r)
++            for r in rules
++        )
++        self.collect_all_errors = collect_all_errors
++        self.transform = transform
++        self.name = name or f"validated({self.base_type.name})"
++
++    def with_rule(
++        self,
++        rule: ValidationRule | cabc.Callable[[t.Any], bool],
++        message: str = "Validation failed for value '{value}'.",
++        *,
++        name: str = "rule",
++    ) -> ValidatedParamType:
++        """Return a new ``ValidatedParamType`` with an additional validation rule appended."""
++        wrapped = (
++            rule
++            if isinstance(rule, ValidationRule)
++            else ValidationRule(rule, message=message, name=name)
++        )
++        return ValidatedParamType(
++            self.base_type,
++            (*self.rules, wrapped),
++            collect_all_errors=self.collect_all_errors,
++            transform=self.transform,
++            name=self.name,
++        )
++
++    def to_info_dict(self) -> dict[str, t.Any]:  # type: ignore[override]
++        info = super().to_info_dict()
++        info.update(
++            {
++                "base_type": self.base_type.to_info_dict(),
++                "rule_count": len(self.rules),
++                "rule_names": [r.name for r in self.rules],
++                "collect_all_errors": self.collect_all_errors,
++            }
++        )
++        return info
++
++    def convert(
++        self,
++        value: t.Any,
++        param: Parameter | None,
++        ctx: Context | None,
++    ) -> t.Any:
++        converted = self.base_type.convert(value, param, ctx)
++        if self.transform is not None:
++            try:
++                converted = self.transform(converted)
++            except Exception as exc:
++                self.fail(f"Transform failed: {exc}", param, ctx)
++
++        errors: list[str] = []
++        for rule in self.rules:
++            err = rule.validate(converted)
++            if err is not None:
++                errors.append(err)
++                if not self.collect_all_errors:
++                    break
++
++        if errors:
++            self.fail("; ".join(errors), param, ctx)
++
++        return converted
++
++
+ class OptionHelpExtra(t.TypedDict, total=False):
+     envvars: tuple[str, ...]
+     default: str

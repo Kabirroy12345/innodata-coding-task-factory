@@ -1,0 +1,9 @@
+{
+    "job_name": "2026-12-08__17-08-46",
+    "jobs_dir": "validation_runs/task_008/oracle",
+    "tasks": [
+        {
+            "path": "tasks/task_008"
+        }
+    ]
+}

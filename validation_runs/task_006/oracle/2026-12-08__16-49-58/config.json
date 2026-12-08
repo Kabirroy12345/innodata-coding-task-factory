@@ -1,0 +1,8 @@
+{
+    "jobs_dir": "/mnt/c/Users/HP/Downloads/Power_BI_Project_1/innodata-coding-task-factory/validation_runs/task_006/oracle",
+    "tasks": [
+        {
+            "path": "/mnt/c/Users/HP/Downloads/Power_BI_Project_1/innodata-coding-task-factory/tasks/task_006"
+        }
+    ]
+}

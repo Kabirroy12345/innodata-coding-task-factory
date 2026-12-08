@@ -7,13 +7,14 @@
 [![Target Repo](https://img.shields.io/badge/Target-pallets%2Fclick%208.5.1-1d63b8?style=for-the-badge&logo=python&logoColor=white)](https://github.com/pallets/click/commit/cf19179e8e2fd54c601378cec9e0d21bb12b6fb1)
 [![Harbor](https://img.shields.io/badge/Harbor-v0.25.0%20(schema%201.4)-ea580c?style=for-the-badge)](https://github.com/Kabirroy12345/innodata-coding-task-factory/tree/main/tasks)
 
-[![Harbor Lint](https://img.shields.io/badge/harbor%20lint-5%2F5%20PASS-16a34a?style=flat-square)](reports/final_harbor_validation_report.md)
-[![Docker NOP](https://img.shields.io/badge/Docker%20NOP-5%2F5%20Reward%200.0-ea580c?style=flat-square)](reports/final_harbor_validation_report.md)
-[![Docker Oracle](https://img.shields.io/badge/Docker%20Oracle-5%2F5%20Reward%201.0-16a34a?style=flat-square)](reports/final_harbor_validation_report.md)
-[![Factory Tests](https://img.shields.io/badge/Factory%20Tests-6%2F6%20PASS-16a34a?style=flat-square)](task-factory/tests)
+[![Harbor Lint](https://img.shields.io/badge/harbor%20lint-8%2F8%20PASS-16a34a?style=flat-square)](reports/final_harbor_validation_report.md)
+[![Docker NOP](https://img.shields.io/badge/Docker%20NOP-8%2F8%20Reward%200.0-ea580c?style=flat-square)](reports/final_harbor_validation_report.md)
+[![Docker Oracle](https://img.shields.io/badge/Docker%20Oracle-8%2F8%20Reward%201.0-16a34a?style=flat-square)](reports/final_harbor_validation_report.md)
+[![AST Mutation](https://img.shields.io/badge/AST%20Mutants-44%2F52%20(84.6%25)-0b4a8b?style=flat-square)](reports/mutation_validation_report.json)
+[![Factory Tests](https://img.shields.io/badge/Factory%20Tests-9%2F9%20PASS-16a34a?style=flat-square)](task-factory/tests)
 [![Status](https://img.shields.io/badge/Submission%20Status-READY-15803d?style=flat-square)](FINAL_VALIDATION_SUMMARY.md)
 
-**An automated, provider-independent Python pipeline that ingests an untouched upstream repository (`pallets/click` v8.5.1 @ `cf19179...`), discovers genuinely novel feature tasks via AST analysis, verifies fail-to-pass & regression tests in isolated Git worktrees, and emits Docker-validated Harbor `v0.25.0` benchmark packages.**
+**An automated, adapter-driven Python pipeline that ingests an untouched upstream repository (`pallets/click` v8.5.1 @ `cf19179...`), discovers genuinely novel tasks via AST analysis, algorithmically calibrates Easy/Medium/Hard difficulty, audits test strength with real AST patch mutation testing, and emits Docker-validated Harbor `v0.25.0` benchmark packages.**
 
 [**Live Interactive Workbench**](https://kabirroy12345.github.io/innodata-coding-task-factory/) &bull;
 [Solution Deck PDF](Innodata_Coding_Task_Factory_Solution_Deck.pdf) &bull;
@@ -39,19 +40,22 @@
 
 ## Verified Harbor v0.25.0 Docker Validation Matrix
 
-All five tasks were validated **sequentially in real Docker containers** (Docker Engine `29.1.3`, Docker Compose `2.40.3`, WSL2 Ubuntu `24.04.3 LTS`, Python `3.12.3`, Harbor `0.25.0`, Pytest `9.2.0`) against untouched **Pallets Click `8.5.1`** (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`, where `2,356` baseline tests pass with `0` failures).
+All **eight tasks** across **eight distinct Click source modules** were validated **sequentially in real Docker containers** (Docker Engine `29.1.3`, Docker Compose `2.40.3`, WSL2 Ubuntu `24.04.3 LTS`, Python `3.12.3`, Harbor `0.25.0`, Pytest `9.2.0`) against untouched **Pallets Click `8.5.1`** (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`), calibrated algorithmically via `DifficultyCalibrator`, and audited with real AST patch mutation testing (`MutationTester`).
 
-| Task ID | Feature Title | Target Modules | `harbor lint` | Docker NOP Reward | NOP Verifier Result | Docker Oracle Reward | Oracle Verifier Result | NOP/Oracle Checksum |
-|---|---|---|---:|---:|---|---:|---|---:|
-| [`task_001`](tasks/task_001) | **CliRunner Virtual Filesystem & Environment Sandbox** | `src/click/testing.py` | **PASS** | **`0.0`** | `5 failed, 744 passed, 1 skipped` | **`1.0`** | `749 passed, 1 skipped` | Exact Match |
-| [`task_002`](tasks/task_002) | **Interactive Prompt Auto-Correction Filter** | `src/click/_termui_impl.py`, `src/click/termui.py` | **PASS** | **`0.0`** | `5 failed, 265 passed, 23 skipped` | **`1.0`** | `270 passed, 23 skipped` | Exact Match |
-| [`task_003`](tasks/task_003) | **Interactive Prompt Retries with Custom Predicates** | `src/click/termui.py` | **PASS** | **`0.0`** | `5 failed, 265 passed, 23 skipped` | **`1.0`** | `270 passed, 23 skipped` | Exact Match |
-| [`task_004`](tasks/task_004) | **Stream Lifecycle Event Hooks & Auto-Cleanup** | `src/click/utils.py`, `src/click/core.py` | **PASS** | **`0.0`** | `6 failed, 24 passed` | **`1.0`** | `30 passed` | Exact Match |
-| [`task_005`](tasks/task_005) | **Progress Bar ETA Smoothing & Custom Format Tokens** | `src/click/_termui_impl.py`, `src/click/termui.py` | **PASS** | **`0.0`** | `6 failed, 265 passed, 23 skipped` | **`1.0`** | `271 passed, 23 skipped` | Exact Match |
+| Task ID | Feature Title | Difficulty & Type | Target Modules | `harbor lint` | Docker NOP | Docker Oracle | Oracle Verifier Result | AST Mutants |
+|---|---|---|---|---:|---:|---:|---|---:|
+| [`task_001`](tasks/task_001) | **CliRunner Virtual Filesystem & Environment Sandbox** | `hard` (197.8) · `feature` | `src/click/testing.py` | **PASS** | **`0.0`** | **`1.0`** | `5 F2P + 744 reg` | `8/8 (100%)` |
+| [`task_002`](tasks/task_002) | **Interactive Prompt Auto-Correction Filter** | `medium` (64.6) · `feature` | `_termui_impl.py`, `termui.py` | **PASS** | **`0.0`** | **`1.0`** | `5 F2P + 265 reg` | `5/8 (62.5%)` |
+| [`task_003`](tasks/task_003) | **Interactive Prompt Retries with Custom Predicates** | `easy` (23.2) · `feature` | `src/click/termui.py` | **PASS** | **`0.0`** | **`1.0`** | `5 F2P + 265 reg` | `3/3 (100%)` |
+| [`task_004`](tasks/task_004) | **Stream Lifecycle Event Hooks & Auto-Cleanup** | `hard` (135.8) · `hardening` | `utils.py`, `core.py` | **PASS** | **`0.0`** | **`1.0`** | `6 F2P + 24 reg` | `2/6 (33.3%)` |
+| [`task_005`](tasks/task_005) | **Progress Bar ETA Smoothing & Custom Format Tokens** | `hard` (74.1) · `feature` | `_termui_impl.py`, `termui.py` | **PASS** | **`0.0`** | **`1.0`** | `6 F2P + 265 reg` | `3/4 (75.0%)` |
+| [`task_006`](tasks/task_006) | **HelpFormatter Deterministic Row Sorting & Empty-Section Pruning** | `easy` (37.3) · `hardening` | `src/click/formatting.py` | **PASS** | **`0.0`** | **`1.0`** | `4 F2P + 37 reg` | `8/8 (100%)` |
+| [`task_007`](tasks/task_007) | **ShellCompletion Candidate Deduplication, Priority Ordering & Bounding** | `medium` (50.4) · `feature` | `src/click/shell_completion.py` | **PASS** | **`0.0`** | **`1.0`** | `5 F2P + 58 reg` | `8/8 (100%)` |
+| [`task_008`](tasks/task_008) | **Validated ParamType Pipeline & Multi-Error Diagnostics** | `hard` (139.4) · `hardening` | `types.py`, `core.py` | **PASS** | **`0.0`** | **`1.0`** | `5 F2P + 901 reg` | `7/7 (100%)` |
 
-> **Totals:** `5/5` Harbor Lint PASS (`0` warnings) &bull; `5/5` Docker NOP = `0.0` (`0` exceptions) &bull; `5/5` Docker Oracle = `1.0` (`0` exceptions) &bull; `27/27` new fail-to-pass assertions verified &bull; `1,563` regression test executions with **`0` regressions** &bull; `6/6` task-factory tests passing.
+> **Totals:** `8/8` Harbor Lint PASS (`0` warnings) &bull; `8/8` Docker NOP = `0.0` (`0` exceptions) &bull; `8/8` Docker Oracle = `1.0` (`0` exceptions) &bull; `8/8` exact NOP/Oracle SHA-256 checksum matches &bull; `41/41` fail-to-pass tests + `2,559` regression test executions (`0` regressions) &bull; **`44/52` (`84.6%`)** real AST patch mutants killed &bull; `9/9` task-factory tests passing &bull; `2 Easy · 2 Medium · 4 Hard` &bull; `5 Feature · 3 Hardening`.
 >
-> Full machine-extracted telemetry (trial IDs, UTC timestamps, SHA-256 task checksums, initial vs. final runs, and raw container logs) is archived in [`reports/final_harbor_validation_report.json`](reports/final_harbor_validation_report.json), [`reports/final_harbor_validation_report.md`](reports/final_harbor_validation_report.md), and [`validation_runs/`](validation_runs/).
+> Full machine-extracted telemetry (21 Docker trials, SHA-256 task checksums, raw container logs, and AST mutation audit) is archived in [`reports/mutation_validation_report.json`](reports/mutation_validation_report.json), [`reports/final_harbor_validation_report.json`](reports/final_harbor_validation_report.json), [`docs/data.json`](docs/data.json), and [`validation_runs/`](validation_runs/).
 
 ---
 
@@ -83,30 +87,32 @@ flowchart LR
 ```
 
 ### Why This Design Stands Out
-- **Zero Hand-Crafted Tasks & AST-Verified Novelty:** Parses all 17 Click modules file-by-file with Python's `ast`, checks every proposed symbol against the baseline symbol table, and guarantees substantive behavioral diversity across 5 distinct Click subsystems.
-- **Minimal Search-and-Replace Patching in Isolated Git Worktrees:** Never mutates `upstream/click` and never suffers LLM truncation on 3,800-line modules like `src/click/core.py`. Patches stay crisp (`1.5 KB–9.0 KB`) and pass `git apply --check` against a fresh baseline checkout.
-- **Tamper-Proof Harbor `v0.25.0` Separate-Verifier Isolation:** Keeps `verifier.environment_mode = "separate"` (satisfying Harbor `0.25.0`'s strict `shared-verifier` lint rule with `0` warnings) while explicitly transferring only `/app/src` via `artifacts = ["/app/src"]` into a fresh grading container — preventing evaluated AI agents from seeing `solution/` or modifying `tests/`.
-- **Provider-Independent & Secret-Safe:** Powered by `litellm` configured via `.env` (`LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`) with retries, automatic key redaction in logs, and zero secrets committed.
+- **Pluggable Multi-Repository Adapter Architecture (`app/adapters/repo_adapters.py`):** Auto-detects target ecosystems (`PythonPytestAdapter` for `click`/`httpx`/`flask`, `TypeScriptVitestAdapter` for `zod`, `CppCMakeAdapter` for `jsoncpp`) to dynamically configure source/test discovery, Dockerfile templates, and Harbor verifier test harnesses with zero Click hardcoding.
+- **Algorithmic Difficulty Calibration (`app/generator/difficulty.py`):** Replaces static labels with a deterministic `DifficultyCalibrator` scoring unified patch size, AST symbol additions, branch complexity, multi-file coupling, and test assertions into `easy` / `medium` / `hard` tiers (`2 Easy · 2 Medium · 4 Hard`) and `feature` / `hardening` task types.
+- **Real AST Patch Mutation Auditing (`app/harbor/mutation_tester.py`):** Synthesizes targeted Python AST mutants (boolean inversions, comparison flips, arithmetic/return mutations) strictly inside each task's patched hunk and executes `pytest` against the baseline worktree to quantify test-suite rigor (`44/52 = 84.6%` real kill rate across all 8 tasks).
+- **Tamper-Proof Harbor `v0.25.0` Separate-Verifier Isolation:** Keeps `verifier.environment_mode = "separate"` (0 lint warnings) while explicitly transferring only `/app/src` via `artifacts = ["/app/src"]` into a fresh grading container — preventing evaluated AI agents from seeing `solution/` or modifying `tests/`.
+- **100% Data-Driven Static Workbench (`scripts/build_workbench_data.py` → `docs/`):** Rebuilds `docs/data.json` and all 8 downloadable Harbor `.zip` archives programmatically from `tasks/`, `validation_runs/`, and `reports/mutation_validation_report.json` with zero hardcoded counts.
 
 ---
 
-## Five Substantively Distinct Tasks (`tasks/`)
+## Eight Substantively Distinct Tasks (`tasks/`)
 
-1. **[`task_001`](tasks/task_001) — CliRunner Virtual Filesystem & Environment Sandbox** (`src/click/testing.py`)
-   - Introduces in-memory `VirtualFileSystem`, `SandboxContext`, and `CliRunner.isolated_filesystem_vfs()` so CLI file-I/O tests execute purely in RAM with automatic environment variable restoration.
-   - `5` fail-to-pass tests &bull; `744` regression tests (`test_testing.py`, `test_options.py`, `test_stream_lifecycle.py`) &bull; `8,964 B` patch.
-2. **[`task_002`](tasks/task_002) — Interactive Prompt Auto-Correction Filter** (`src/click/_termui_impl.py`, `src/click/termui.py`)
-   - Adds stdlib `difflib`-based `suggest_similar_input()` and an `auto_correction=True` flag on `click.prompt` to display `"Did you mean ...?"` hints on misspelled `click.Choice` inputs while gracefully falling back on non-Choice types.
-   - `5` fail-to-pass tests &bull; `265` regression tests (`test_termui.py`, `test_echo.py`) &bull; `2,976 B` patch.
-3. **[`task_003`](tasks/task_003) — Interactive Prompt Retries with Custom Predicate Functions** (`src/click/termui.py`)
-   - Extends `click.prompt` with optional `predicate` callable and `retry_message` parameters for post-conversion domain validation loops while preserving default values and exception propagation.
-   - `5` fail-to-pass tests &bull; `265` regression tests (`test_termui.py`, `test_echo.py`) &bull; `1,517 B` patch.
-4. **[`task_004`](tasks/task_004) — Stream Lifecycle Event Hooks & Auto-Cleanup Handlers** (`src/click/utils.py`, `src/click/core.py`)
-   - Adds idempotent `on_close` callbacks to `open_file` (covering `_LazyFile`, `_KeepOpenFile`, and wrapped file streams) plus LIFO `Context.register_stream_cleanup()` teardown hooks.
-   - `6` fail-to-pass tests &bull; `24` regression tests (`tests/test_utils/*`) &bull; `6,418 B` patch.
-5. **[`task_005`](tasks/task_005) — Progress Bar ETA Smoothing & Custom Format Tokens** (`src/click/_termui_impl.py`, `src/click/termui.py`)
-   - Adds validated `eta_smoothing` (`0.0–1.0`) exponential rate blending and exception-safe `ProgressBar.register_token(name, func)` custom template format tokens.
-   - `6` fail-to-pass tests &bull; `265` regression tests (`test_termui.py`, `test_echo.py`) &bull; `3,384 B` patch.
+1. **[`task_001`](tasks/task_001) — CliRunner Virtual Filesystem & Environment Sandbox** (`src/click/testing.py` · `hard` · `197.8` · `feature`)
+   - Introduces in-memory `VirtualFileSystem`, `SandboxContext`, and `CliRunner.isolated_filesystem_vfs()` so CLI file-I/O tests execute purely in RAM with automatic environment variable restoration (`5` F2P · `744` reg · `8/8` mutants killed).
+2. **[`task_002`](tasks/task_002) — Interactive Prompt Auto-Correction Filter** (`src/click/_termui_impl.py`, `src/click/termui.py` · `medium` · `64.6` · `feature`)
+   - Adds stdlib `difflib`-based `suggest_similar_input()` and an `auto_correction=True` flag on `click.prompt` to display `"Did you mean ...?"` hints on misspelled `click.Choice` inputs (`5` F2P · `265` reg · `5/8` mutants killed).
+3. **[`task_003`](tasks/task_003) — Interactive Prompt Retries with Custom Predicate Functions** (`src/click/termui.py` · `easy` · `23.2` · `feature`)
+   - Extends `click.prompt` with optional `predicate` callable and `retry_message` parameters for post-conversion domain validation loops (`5` F2P · `265` reg · `3/3` mutants killed).
+4. **[`task_004`](tasks/task_004) — Stream Lifecycle Event Hooks & Auto-Cleanup Handlers** (`src/click/utils.py`, `src/click/core.py` · `hard` · `135.8` · `hardening`)
+   - Adds idempotent `on_close` callbacks to `open_file` plus LIFO `Context.register_stream_cleanup()` teardown hooks (`6` F2P · `24` reg · `2/6` mutants killed).
+5. **[`task_005`](tasks/task_005) — Progress Bar ETA Smoothing & Custom Format Tokens** (`src/click/_termui_impl.py`, `src/click/termui.py` · `hard` · `74.1` · `feature`)
+   - Adds validated `eta_smoothing` (`0.0–1.0`) exponential rate blending and exception-safe `ProgressBar.register_token(name, func)` custom format tokens (`6` F2P · `265` reg · `3/4` mutants killed).
+6. **[`task_006`](tasks/task_006) — HelpFormatter Deterministic Row Sorting & Empty-Section Pruning** (`src/click/formatting.py` · `easy` · `37.3` · `hardening`)
+   - Adds deterministic case-insensitive sorting (`sort_rows=True`), blank-row filtering, and `HelpFormatter.write_section_if_nonempty()` to eliminate empty help sections (`4` F2P · `37` reg · `8/8` mutants killed).
+7. **[`task_007`](tasks/task_007) — ShellCompletion Candidate Deduplication, Priority Ordering & Bounding** (`src/click/shell_completion.py` · `medium` · `50.4` · `feature`)
+   - Adds `priority` metadata on `CompletionItem` plus `normalize_completions()` for case-sensitive/insensitive deduplication with help-text backfilling, priority ordering, and `max_items` bounding (`5` F2P · `58` reg · `8/8` mutants killed).
+8. **[`task_008`](tasks/task_008) — Validated ParamType Pipeline & Multi-Error Diagnostics** (`src/click/types.py`, `src/click/core.py` · `hard` · `139.4` · `hardening`)
+   - Adds `ValidationRule`, immutable fluent `ValidatedParamType` (with `collect_all_errors` aggregation vs. fail-fast and pre-validation `transform`), and `Parameter.add_validator()` across `types.py` and `core.py` (`5` F2P · `901` reg · `7/7` mutants killed).
 
 ---
 
@@ -137,9 +143,9 @@ pip check
 harbor --version   # Expected: 0.25.0
 ```
 
-### 2. Verify All 5 Task Packages with `harbor lint`
+### 2. Verify All 8 Task Packages with `harbor lint`
 ```bash
-for t in task_001 task_002 task_003 task_004 task_005; do
+for t in task_001 task_002 task_003 task_004 task_005 task_006 task_007 task_008; do
   harbor lint "tasks/$t"
 done
 ```
@@ -162,9 +168,16 @@ harbor view validation_runs/task_001/oracle
 git clone -c core.autocrlf=false -c core.filemode=false https://github.com/pallets/click.git upstream/click
 git -C upstream/click checkout --detach cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
 
-# Run all 6 unit & integration tests (expected: 6 passed)
+# Run all 9 unit & integration tests (expected: 9 passed)
 cd task-factory
 python -m pytest -v
+
+# Run AST mutation audit across all 8 tasks
+cd ..
+python scripts/run_mutation_audit.py
+
+# Rebuild data-driven workbench bundle & downloadable task zips
+python scripts/build_workbench_data.py
 
 # Dry-run AST & test analysis without LLM API calls
 python run.py --repository ../upstream/click --num-tasks 5 --dry-run

@@ -6,13 +6,11 @@ from pathlib import Path
 
 from app.analyzer.feature_discovery import FeatureCandidate, FeatureDiscoveryEngine
 from app.analyzer.repository_analyzer import RepositoryAnalyzer
-from app.config import DEFAULT_BASE_COMMIT
+from app.config import DEFAULT_BASE_COMMIT, FactoryConfig
 
 
 def test_repository_analyzer_against_click_baseline() -> None:
-    repo_root = Path(__file__).resolve().parents[2] / "upstream" / "click"
-    if not (repo_root / ".git").exists():
-        repo_root = Path(__file__).resolve().parents[3] / "upstream" / "click"
+    repo_root = FactoryConfig.from_env().repository_path
     analyzer = RepositoryAnalyzer(repo_root, expected_commit=DEFAULT_BASE_COMMIT)
     analysis = analyzer.analyze()
 

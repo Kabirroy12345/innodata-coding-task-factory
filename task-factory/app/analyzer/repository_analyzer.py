@@ -7,6 +7,7 @@ import tomllib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from app.adapters.repo_adapters import RepoAdapter, detect_adapter
 from app.analyzer.code_analyzer import CodeAnalyzer, ModuleSummary
 from app.analyzer.test_analyzer import TestAnalyzer, TestFileSummary
 from app.git.repository import GitRepository
@@ -26,6 +27,8 @@ class RepositoryAnalysis:
     modules: list[ModuleSummary] = field(default_factory=list)
     test_files: list[TestFileSummary] = field(default_factory=list)
     existing_capabilities: list[str] = field(default_factory=list)
+    adapter_name: str = "python-pytest"
+    language: str = "python"
 
     def to_dict(self) -> dict:
         return {
@@ -35,6 +38,8 @@ class RepositoryAnalysis:
             "version": self.version,
             "license_name": self.license_name,
             "requires_python": self.requires_python,
+            "adapter_name": self.adapter_name,
+            "language": self.language,
             "readme_excerpt": self.readme_excerpt,
             "modules": [m.to_dict() for m in self.modules],
             "test_files": [t.to_dict() for t in self.test_files],
@@ -70,24 +75,27 @@ class RepositoryAnalysis:
 class RepositoryAnalyzer:
     """Extracts structured repository context without loading all files into memory."""
 
-    def __init__(self, repo_path: Path, expected_commit: str | None = None) -> None:
+    def __init__(
+        self,
+        repo_path: Path,
+        expected_commit: str | None = None,
+        adapter: RepoAdapter | None = None,
+    ) -> None:
         self.repo_path = repo_path.resolve()
         self.expected_commit = expected_commit
         self.git = GitRepository(self.repo_path)
+        self.adapter = adapter or detect_adapter(self.repo_path)
         self.code_analyzer = CodeAnalyzer()
         self.test_analyzer = TestAnalyzer()
 
     def analyze(self) -> RepositoryAnalysis:
-        """Verify baseline commit and analyze source, tests, and metadata."""
+        """Verify baseline commit and analyze source, tests, and metadata via the detected adapter."""
         if self.expected_commit:
             self.git.verify_baseline(self.expected_commit)
         commit_sha = self.git.head_sha()
-        repo_url = self.git.remote_url() or "https://github.com/pallets/click.git"
+        repo_url = self.git.remote_url() or f"file://{self.repo_path}"
 
-        pyproject_path = self.repo_path / "pyproject.toml"
-        project_meta: dict = {}
-        if pyproject_path.is_file():
-            project_meta = tomllib.loads(pyproject_path.read_text(encoding="utf-8")).get("project", {})
+        meta = self.adapter.read_metadata(self.repo_path)
 
         readme_path = self.repo_path / "README.md"
         readme_excerpt = ""
@@ -96,27 +104,23 @@ class RepositoryAnalyzer:
                 readme_path.read_text(encoding="utf-8", errors="replace").splitlines()[:60]
             )
 
-        src_root = self.repo_path / "src" / "click"
-        if not src_root.is_dir():
-            src_root = self.repo_path / "src"
-        modules = self.code_analyzer.analyze_directory(src_root, repo_root=self.repo_path)
-        test_files = self.test_analyzer.analyze_directory(self.repo_path / "tests", self.repo_path)
-
+        modules = self.adapter.analyze_source(self.repo_path)
+        test_files = self.adapter.analyze_tests(self.repo_path)
         capabilities = self._summarize_capabilities(modules)
 
         return RepositoryAnalysis(
-            repo_name=project_meta.get("name", self.repo_path.name),
+            repo_name=meta["repo_name"],
             repo_url=repo_url,
             commit_sha=commit_sha,
-            version=project_meta.get("version", "unknown"),
-            license_name=project_meta.get("license", "BSD-3-Clause")
-            if isinstance(project_meta.get("license"), str)
-            else "BSD-3-Clause",
-            requires_python=project_meta.get("requires-python", ">=3.10"),
+            version=meta["version"],
+            license_name=meta["license_name"],
+            requires_python=meta["runtime_spec"],
             readme_excerpt=readme_excerpt,
             modules=modules,
             test_files=test_files,
             existing_capabilities=capabilities,
+            adapter_name=self.adapter.name,
+            language=self.adapter.language,
         )
 
     @staticmethod

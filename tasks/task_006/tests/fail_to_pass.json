@@ -1,0 +1,6 @@
+[
+  "tests/test_feature.py::test_write_dl_sort_rows_deterministic_case_insensitive",
+  "tests/test_feature.py::test_write_dl_default_preserves_original_order",
+  "tests/test_feature.py::test_write_section_if_nonempty_prunes_empty_and_whitespace_rows",
+  "tests/test_feature.py::test_write_section_if_nonempty_renders_sorted_valid_rows_from_generator"
+]
