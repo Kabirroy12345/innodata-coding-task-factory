@@ -16,22 +16,46 @@ const FILE_ORDER = [
   'tests/pass_to_pass.json',
 ];
 
+const PIPELINE_STAGES = [
+  {
+    desc: 'RepositoryAnalyzer verifies clean detached Click 8.5.1 at cf19179, parses 17 modules with Python ast, discovers novel candidates, and verifies minimal search-and-replace patches in ephemeral Git worktrees.',
+    paths: ['src/click/*.py', 'tests/test_*.py', 'git apply --check'],
+  },
+  {
+    desc: 'Container A builds from python:3.12-slim with editable Click cf19179. Under NOP it remains untouched; under Oracle it runs solve.sh to apply solution.patch. Hidden /tests/ files are never mounted here.',
+    paths: ['/app/src/click/', '/solution/solve.sh (Oracle only)', 'No access to /tests/'],
+  },
+  {
+    desc: 'After the agent phase exits, Harbor 0.25.0 reads artifacts = ["/app/src"] from task.toml and extracts only the repository source tree into the trial artifact directory.',
+    paths: ['task.toml: artifacts = ["/app/src"]', '/logs/artifacts/app/src', 'manifest.json'],
+  },
+  {
+    desc: 'Container B starts fresh with verifier.environment_mode = "separate", syncs /logs/artifacts/app/src into /app/src, mounts tamper-proof /tests/, runs pytest -rA, and writes 1 or 0 to reward.txt.',
+    paths: ['/tests/test.sh', '/app/tests/test_feature.py', '/logs/verifier/reward.txt'],
+  },
+];
+
 function escHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 function switchView(viewName) {
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    const isAct = btn.dataset.view === viewName;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-selected', String(isAct));
+  });
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${viewName}`));
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0 });
 }
 
-document.querySelectorAll('.nav-btn').forEach(btn => {
+document.querySelectorAll('.nav-item').forEach(btn => {
   btn.addEventListener('click', () => switchView(btn.dataset.view));
 });
 
 async function init() {
   const res = await fetch('data.json');
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading data.json`);
   DATA = await res.json();
   renderOverview();
   renderTaskExplorer();
@@ -42,6 +66,24 @@ async function init() {
 
 /* ==================== VIEW 1: OVERVIEW ==================== */
 function renderOverview() {
+  document.getElementById('btn-jump-tasks').onclick = () => switchView('tasks');
+  document.getElementById('btn-jump-playground').onclick = () => switchView('playground');
+
+  const renderPipeStage = (idx) => {
+    document.querySelectorAll('#pipeline-steps .pipe-step').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.stage) === idx);
+    });
+    const st = PIPELINE_STAGES[idx];
+    document.getElementById('pipeline-detail').innerHTML = `
+      <span style="max-width:68ch;text-wrap:pretty;">${escHtml(st.desc)}</span>
+      <span style="display:flex;gap:6px;flex-wrap:wrap;">${st.paths.map(p => `<code>${escHtml(p)}</code>`).join('')}</span>
+    `;
+  };
+  document.querySelectorAll('#pipeline-steps .pipe-step').forEach(b => {
+    b.onclick = () => renderPipeStage(Number(b.dataset.stage));
+  });
+  renderPipeStage(2);
+
   const tbody = document.getElementById('matrix-tbody');
   tbody.innerHTML = '';
   Object.values(DATA.tasks).forEach(t => {
@@ -50,16 +92,16 @@ function renderOverview() {
     const tr = document.createElement('tr');
     tr.className = 'clickable';
     tr.innerHTML = `
-      <td><code class="inline">${t.task_id}</code></td>
-      <td><strong>${escHtml(t.title)}</strong></td>
-      <td><span class="badge green">PASS (0)</span></td>
-      <td><span class="badge orange">${fn.reward.toFixed(1)}</span></td>
-      <td style="font-family:var(--mono);font-size:11.5px;color:#cbd5e1;">${escHtml(fn.pytest_summary)}</td>
-      <td><span class="badge green">${fo.reward.toFixed(1)}</span></td>
-      <td style="font-family:var(--mono);font-size:11.5px;color:#86efac;">${escHtml(fo.pytest_summary)}</td>
+      <td><code class="mono">${t.task_id}</code></td>
+      <td style="font-weight:500;">${escHtml(t.title)}</td>
+      <td><span class="tag pass">PASS</span></td>
+      <td><span class="tag warn">${fn.reward.toFixed(1)}</span></td>
+      <td style="font-family:var(--mono);font-size:12px;color:var(--ink-secondary);">${escHtml(fn.pytest_summary)}</td>
+      <td><span class="tag pass">${fo.reward.toFixed(1)}</span></td>
+      <td style="font-family:var(--mono);font-size:12px;color:var(--pass);">${escHtml(fo.pytest_summary)}</td>
       <td style="white-space:nowrap;">
-        <button class="btn" data-inspect="${t.task_id}">Code</button>
-        <button class="btn orange" data-log="${t.task_id}">Logs</button>
+        <button class="btn sm" data-inspect="${t.task_id}">Files</button>
+        <button class="btn sm" data-log="${t.task_id}">Logs</button>
       </td>
     `;
     tr.addEventListener('click', (e) => {
@@ -76,17 +118,18 @@ function renderOverview() {
     tbody.appendChild(tr);
   });
 
-  const cgrid = document.getElementById('corrections-grid');
-  cgrid.innerHTML = DATA.meta.corrections.map(c => `
-    <div style="background:var(--bg-2);border:1px solid var(--border);border-left:4px solid ${c.id === 'CORR-1' ? '#f97316' : '#22c55e'};border-radius:10px;padding:14px 16px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <strong style="font-size:14px;color:#f8fafc;">${escHtml(c.id)}: ${c.id === 'CORR-1' ? 'Baseline Test Collection Errors' : 'Harbor 0.25 Separate-Verifier Artifact Handoff'}</strong>
-        <span class="badge green">VERIFIED FIX</span>
+  document.getElementById('corrections-grid').innerHTML = DATA.meta.corrections.map(c => `
+    <article class="audit-card">
+      <div class="audit-card-head">
+        <h3>${escHtml(c.id)} · ${c.id === 'CORR-1' ? 'Baseline Pytest Collection Errors' : 'Separate-Verifier Artifact Handoff'}</h3>
+        <span class="tag pass">Resolved</span>
       </div>
-      <p style="font-size:12.5px;color:#fca5a5;margin-bottom:6px;"><strong>Issue:</strong> ${escHtml(c.issue)}</p>
-      <p style="font-size:12.5px;color:#dbeafe;margin-bottom:6px;"><strong>Root-Cause Fix:</strong> ${escHtml(c.fix)}</p>
-      <p style="font-size:12.5px;color:#86efac;"><strong>Verification:</strong> ${escHtml(c.verification)}</p>
-    </div>
+      <dl class="audit-dl">
+        <div><dt>Observed Issue</dt><dd>${escHtml(c.issue)}</dd></div>
+        <div><dt>Fix Applied</dt><dd>${escHtml(c.fix)}</dd></div>
+        <div><dt>Verification</dt><dd>${escHtml(c.verification)}</dd></div>
+      </dl>
+    </article>
   `).join('');
 }
 
@@ -96,26 +139,24 @@ function renderTaskExplorer() {
   listEl.innerHTML = '';
   Object.values(DATA.tasks).forEach(t => {
     const btn = document.createElement('button');
-    btn.className = `task-item ${t.task_id === activeTaskId ? 'active' : ''}`;
+    btn.className = `task-row-btn ${t.task_id === activeTaskId ? 'active' : ''}`;
     btn.innerHTML = `
-      <div class="task-item-id">${t.task_id} &bull; ${t.patch_meta.patch_bytes || 0} B patch</div>
-      <div class="task-item-title">${escHtml(t.title)}</div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;">
-        <span class="badge">${t.final_oracle.feature_tests_passed} F2P</span>
-        <span class="badge orange">NOP 0.0</span>
-        <span class="badge green">Oracle 1.0</span>
+      <div class="task-row-id">
+        <span>${t.task_id}</span>
+        <span>${t.final_oracle.feature_tests_passed} F2P · ${t.patch_meta.patch_bytes || 0} B</span>
       </div>
+      <div class="task-row-title">${escHtml(t.title)}</div>
     `;
     btn.addEventListener('click', () => { activeTaskId = t.task_id; renderTaskExplorer(); });
     listEl.appendChild(btn);
   });
 
   const task = DATA.tasks[activeTaskId];
-  document.getElementById('exp-title').textContent = `${task.task_id}: ${task.title}`;
+  document.getElementById('exp-title').textContent = `${task.task_id} — ${task.title}`;
   document.getElementById('exp-meta').innerHTML =
-    `Checksum: <code class="inline">${task.checksum.slice(0, 16)}...</code> &bull; ` +
-    `Modified: <code class="inline">${(task.patch_meta.modified_files || []).join(', ')}</code> &bull; ` +
-    `Oracle: <strong style="color:#4ade80;">${task.final_oracle.pytest_summary}</strong>`;
+    `SHA-256 <code class="mono">${task.checksum.slice(0, 14)}</code> · ` +
+    `Modified: <code class="mono">${(task.patch_meta.modified_files || []).join(', ')}</code> · ` +
+    `Oracle: ${escHtml(task.final_oracle.pytest_summary)}`;
   document.getElementById('btn-download-zip').href = task.download_url;
   document.getElementById('btn-open-logs').onclick = () => {
     logTaskId = activeTaskId;
@@ -127,7 +168,7 @@ function renderTaskExplorer() {
   tabsEl.innerHTML = '';
   FILE_ORDER.forEach(fname => {
     const tb = document.createElement('button');
-    tb.className = `file-tab ${fname === activeFile ? 'active' : ''}`;
+    tb.className = `tab-btn ${fname === activeFile ? 'active' : ''}`;
     tb.textContent = fname;
     tb.addEventListener('click', () => { activeFile = fname; renderTaskExplorer(); });
     tabsEl.appendChild(tb);
@@ -152,19 +193,19 @@ function renderTaskExplorer() {
     try {
       await navigator.clipboard.writeText(content);
       const b = document.getElementById('btn-copy-file');
-      b.textContent = 'Copied!';
-      setTimeout(() => b.textContent = 'Copy File', 1200);
+      b.textContent = 'Copied';
+      setTimeout(() => b.textContent = 'Copy', 1200);
     } catch {}
   };
 }
 
-/* ==================== VIEW 3: HARBOR LOG VIEWER ==================== */
+/* ==================== VIEW 3: HARBOR TRIAL LOGS ==================== */
 function renderLogViewer() {
   const tBtns = document.getElementById('log-task-buttons');
   tBtns.innerHTML = '';
   Object.keys(DATA.tasks).forEach(tid => {
     const b = document.createElement('button');
-    b.className = `btn ${tid === logTaskId ? 'active' : ''}`;
+    b.className = `btn sm ${tid === logTaskId ? 'active' : ''}`;
     b.textContent = tid;
     b.addEventListener('click', () => { logTaskId = tid; renderLogViewer(); });
     tBtns.appendChild(b);
@@ -180,36 +221,41 @@ function renderLogViewer() {
   const rawLog = task.logs[logRunKey] || '';
   const checksumMatch = task.final_nop.task_checksum === task.final_oracle.task_checksum;
 
-  document.getElementById('log-meta-cards').innerHTML = `
-    <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
-      <div style="font-size:11px;color:var(--text-dim);text-transform:uppercase;font-weight:700;">Trial &amp; Reward</div>
-      <div style="font-size:16px;font-weight:800;margin-top:4px;color:${runMeta.reward === 1.0 ? '#4ade80' : '#fb923c'};">
-        ${escHtml(runMeta.agent.toUpperCase())} &rarr; Reward ${runMeta.reward.toFixed(1)} (Exceptions: 0)
-      </div>
-      <div style="font-size:11.5px;color:var(--text-dim);font-family:var(--mono);margin-top:3px;">${escHtml(runMeta.trial_name)}</div>
+  document.getElementById('log-meta-strip').innerHTML = `
+    <div class="ledger-cell">
+      <div class="ledger-label">Agent &amp; Reward</div>
+      <div class="ledger-val ${runMeta.reward === 1.0 ? 'pass' : ''}" style="font-size:17px;">${escHtml(runMeta.agent.toUpperCase())} · ${runMeta.reward.toFixed(1)}</div>
+      <div class="ledger-sub">${escHtml(runMeta.trial_name)}</div>
     </div>
-    <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
-      <div style="font-size:11px;color:var(--text-dim);text-transform:uppercase;font-weight:700;">Verifier Mode &amp; Summary</div>
-      <div style="font-size:13px;font-weight:700;margin-top:4px;color:#e2e8f0;font-family:var(--mono);">${escHtml(runMeta.pytest_summary)}</div>
-      <div style="font-size:11.5px;color:var(--text-dim);margin-top:3px;">Mode: <code class="inline">${escHtml(runMeta.verifier_environment_mode)}</code> &bull; UTC ${escHtml((runMeta.started_at || '').slice(11, 19))} &rarr; ${escHtml((runMeta.finished_at || '').slice(11, 19))}</div>
+    <div class="ledger-cell">
+      <div class="ledger-label">Pytest Result</div>
+      <div class="ledger-val" style="font-size:13.5px;font-family:var(--mono);font-weight:600;margin-top:6px;">${escHtml(runMeta.pytest_summary)}</div>
+      <div class="ledger-sub">Exceptions: 0</div>
     </div>
-    <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
-      <div style="font-size:11px;color:var(--text-dim);text-transform:uppercase;font-weight:700;">Task Package SHA-256 Checksum</div>
-      <div style="font-size:11.5px;font-family:var(--mono);color:#93c5fd;margin-top:5px;word-break:break-all;">${escHtml(runMeta.task_checksum)}</div>
+    <div class="ledger-cell">
+      <div class="ledger-label">Verifier Environment</div>
+      <div class="ledger-val" style="font-size:16px;">${escHtml(runMeta.verifier_environment_mode)}</div>
+      <div class="ledger-sub">UTC ${escHtml((runMeta.started_at || '').slice(11, 19))} &rarr; ${escHtml((runMeta.finished_at || '').slice(11, 19))}</div>
+    </div>
+    <div class="ledger-cell">
+      <div class="ledger-label">Task SHA-256</div>
+      <div class="ledger-sub" style="margin-top:6px;color:var(--ink);word-break:break-all;">${escHtml(runMeta.task_checksum.slice(0, 24))}...</div>
       <div style="margin-top:4px;">${logRunKey === 'initial_oracle'
-        ? '<span class="badge orange">Pre-CORR-2 (Missing artifacts=["/app/src"])</span>'
-        : `<span class="badge green">${checksumMatch ? 'Exact NOP/Oracle Checksum Match' : 'Mismatch'}</span>`}</div>
+        ? '<span class="tag warn">Pre-CORR-2 artifact bug</span>'
+        : `<span class="tag pass">${checksumMatch ? 'Matches NOP/Oracle' : 'Differs'}</span>`}</div>
     </div>
   `;
 
   const applyLogFilter = () => {
     const status = document.getElementById('log-filter-status').value;
     const q = document.getElementById('log-search').value.trim().toLowerCase();
-    const lines = rawLog.split('\n').filter(line => {
+    const allLines = rawLog.split('\n');
+    const lines = allLines.filter(line => {
       if (status !== 'ALL' && !line.includes(status)) return false;
       if (q && !line.toLowerCase().includes(q)) return false;
       return true;
     });
+    document.getElementById('log-line-count').textContent = `Showing ${lines.length} of ${allLines.length} lines`;
     const out = document.getElementById('log-output-box');
     out.innerHTML = lines.map(line => {
       const e = escHtml(line);
@@ -218,7 +264,7 @@ function renderLogViewer() {
       if (line.startsWith('SKIPPED ')) return `<span class="log-skip">${e}</span>`;
       if (line.startsWith('===') && (line.includes('passed') || line.includes('failed'))) return `<span class="log-sum">${e}</span>`;
       return e;
-    }).join('\n') || '(No matching log lines)';
+    }).join('\n') || '(No matching log lines — clear filter to view full output)';
   };
   document.getElementById('log-filter-status').onchange = applyLogFilter;
   document.getElementById('log-search').oninput = applyLogFilter;
@@ -234,24 +280,22 @@ function renderAstAndCandidates() {
   const renderCands = () => {
     const q = document.getElementById('cand-search').value.trim().toLowerCase();
     const filtered = cands.filter(c => !q || JSON.stringify(c).toLowerCase().includes(q));
-    document.getElementById('candidates-grid').innerHTML = filtered.map((c, idx) => {
-      const isPkg = [...selectedTitles].some(st => st.includes(c.title.toLowerCase().slice(0, 22)) || c.title.toLowerCase().includes(st.slice(0, 22)));
+    document.getElementById('candidates-tbody').innerHTML = filtered.map(c => {
+      const isPkg = [...selectedTitles].some(st =>
+        st.includes(c.title.toLowerCase().slice(0, 22)) || c.title.toLowerCase().includes(st.slice(0, 22))
+      );
       return `
-        <div style="background:var(--bg-2);border:1px solid ${isPkg ? '#22c55e' : 'var(--border)'};border-radius:10px;padding:13px 15px;display:flex;flex-direction:column;justify-content:space-between;">
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-              <span class="badge">${(c.target_modules || []).join(', ')}</span>
-              ${isPkg ? '<span class="badge green">PACKAGED</span>' : '<span class="badge orange">CANDIDATE #' + (idx + 1) + '</span>'}
-            </div>
-            <h4 style="font-size:13.5px;margin-bottom:6px;color:#f8fafc;">${escHtml(c.title)}</h4>
-            <p style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">${escHtml(c.summary || '')}</p>
-          </div>
-          <div style="font-family:var(--mono);font-size:11px;color:#93c5fd;">
-            Symbols: ${(c.new_symbols || []).map(escHtml).join(', ')}
-          </div>
-        </div>
+        <tr>
+          <td>
+            <div style="font-weight:600;color:var(--ink);">${escHtml(c.title)}</div>
+            <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:2px;max-width:54ch;">${escHtml(c.summary || '')}</div>
+          </td>
+          <td>${(c.target_modules || []).map(m => `<code class="mono">${escHtml(m)}</code>`).join(' ')}</td>
+          <td style="font-family:var(--mono);font-size:12px;color:var(--ink-secondary);">${(c.new_symbols || []).map(escHtml).join(', ')}</td>
+          <td>${isPkg ? '<span class="tag pass">Packaged</span>' : '<span class="tag">Candidate</span>'}</td>
+        </tr>
       `;
-    }).join('');
+    }).join('') || '<tr><td colspan="4" style="color:var(--ink-muted);">No matching candidates.</td></tr>';
   };
   document.getElementById('cand-search').oninput = renderCands;
   renderCands();
@@ -264,7 +308,7 @@ function renderAstAndCandidates() {
       .filter(m => !q || m.relative_path.toLowerCase().includes(q))
       .map(m => `
         <tr>
-          <td><code class="inline">${escHtml(m.relative_path)}</code></td>
+          <td><code class="mono">${escHtml(m.relative_path)}</code></td>
           <td>${m.line_count}</td>
           <td>${(m.classes || []).length}</td>
           <td>${(m.functions || []).length}</td>
@@ -282,9 +326,9 @@ function renderAstAndCandidates() {
       .filter(tf => !q || tf.relative_path.toLowerCase().includes(q))
       .map(tf => `
         <tr>
-          <td><code class="inline">${escHtml(tf.relative_path)}</code></td>
+          <td><code class="mono">${escHtml(tf.relative_path)}</code></td>
           <td>${tf.test_count}</td>
-          <td style="font-size:11.5px;color:var(--text-dim);">${escHtml((tf.imported_modules || []).slice(0, 5).join(', '))}</td>
+          <td style="font-size:12px;color:var(--ink-secondary);">${escHtml((tf.imported_modules || []).slice(0, 5).join(', '))}</td>
         </tr>
       `).join('');
   };
@@ -292,9 +336,17 @@ function renderAstAndCandidates() {
   renderTfs();
 }
 
-/* ==================== VIEW 5: LIVE PLAYGROUND ==================== */
+/* ==================== VIEW 5: INTERACTIVE SANDBOX ==================== */
 function initPlayground() {
-  // 1. TaskQualityChecker Live Gate
+  // Sub-tab switcher
+  document.querySelectorAll('.pg-tab').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.pg-tab').forEach(x => x.classList.toggle('active', x === b));
+      document.querySelectorAll('.pg-panel').forEach(p => p.classList.toggle('active', p.id === `pg-${b.dataset.pg}`));
+    };
+  });
+
+  // 1. TaskQualityChecker
   const qcIn = document.getElementById('qc-input');
   const runQC = () => {
     const txt = qcIn.value;
@@ -306,20 +358,22 @@ function initPlayground() {
     const words = txt.trim().split(/\s+/).filter(Boolean).length;
 
     const checks = [
-      { label: 'Anti-Spoiler Leakage Check (no patch/test paths)', ok: leaked.length === 0, detail: leaked.length ? `LEAKED: ${leaked.join(', ')}` : 'Clean (0 leaks)' },
-      { label: 'Required Specification Sections Present', ok: missing.length === 0, detail: missing.length ? `Missing: ${missing.join(', ')}` : 'All 5 core sections found' },
-      { label: 'Exact 40-char Click Baseline SHA Referenced', ok: hasSha, detail: hasSha ? 'cf19179... verified' : 'Baseline SHA not found' },
-      { label: 'Specification Completeness (>= 120 words)', ok: words >= 120, detail: `${words} words` },
+      { label: 'No hidden patch or test references (anti-spoiler)', ok: leaked.length === 0, detail: leaked.length ? `Leaked: ${leaked.join(', ')}` : 'Clean' },
+      { label: 'Required specification sections present', ok: missing.length === 0, detail: missing.length ? `Missing: ${missing.join(', ')}` : '5 / 5 present' },
+      { label: 'Pinned 40-char Click baseline commit SHA', ok: hasSha, detail: hasSha ? 'cf19179... matched' : 'Missing SHA' },
+      { label: 'Minimum specification completeness (≥ 120 words)', ok: words >= 120, detail: `${words} words` },
     ];
     const allPass = checks.every(c => c.ok);
-    document.getElementById('qc-results').innerHTML =
-      `<div style="margin-bottom:8px;"><span class="badge ${allPass ? 'green' : 'red'}">${allPass ? 'QUALITY GATE: PASS' : 'QUALITY GATE: REJECTED'}</span></div>` +
-      checks.map(c => `
-        <div class="check-row">
-          <span>${c.label}</span>
-          <span class="badge ${c.ok ? 'green' : 'red'}">${escHtml(c.detail)}</span>
-        </div>
-      `).join('');
+    const overall = document.getElementById('qc-overall-tag');
+    overall.className = `tag ${allPass ? 'pass' : 'fail'}`;
+    overall.textContent = allPass ? 'PASS' : 'REJECTED';
+
+    document.getElementById('qc-results').innerHTML = checks.map(c => `
+      <div class="check-item">
+        <span>${c.label}</span>
+        <span class="tag ${c.ok ? 'pass' : 'fail'}">${escHtml(c.detail)}</span>
+      </div>
+    `).join('');
   };
 
   qcIn.value = DATA.tasks.task_001.files['instruction.md'];
@@ -328,12 +382,12 @@ function initPlayground() {
     b.onclick = () => { qcIn.value = DATA.tasks[b.dataset.preset].files['instruction.md']; runQC(); };
   });
   document.getElementById('btn-inject-spoiler').onclick = () => {
-    qcIn.value += '\n\n## Hidden Hint\nApply solution.patch via solve.sh to pass tests/test_feature.py.\n';
+    qcIn.value += '\n\n## Hidden Hint\nRun solve.sh to apply solution.patch and satisfy tests/test_feature.py.\n';
     runQC();
   };
   runQC();
 
-  // 2A. Task 002 Fuzzy Auto-Correction Simulator (SequenceMatcher ratio matching difflib)
+  // 2A. Task 002 Fuzzy Prompt Simulator
   function similarity(a, b) {
     a = a.toLowerCase(); b = b.toLowerCase();
     if (!a.length || !b.length) return 0;
@@ -350,7 +404,7 @@ function initPlayground() {
     const val = document.getElementById('sim-input').value.trim();
     const out = document.getElementById('sim-prompt-out');
     if (choices.includes(val)) {
-      out.innerHTML = `<span class="log-pass">Fruit (${escHtml(choices.join(', '))}): ${escHtml(val)}\nSelected: ${escHtml(val)} (Valid on first attempt)</span>`;
+      out.innerHTML = `<span class="log-pass">Fruit (${escHtml(choices.join(', '))}): ${escHtml(val)}\nSelected: ${escHtml(val)}</span>`;
       return;
     }
     const scored = choices.map(c => ({ c, s: similarity(val, c) })).filter(x => x.s >= 0.6).sort((a, b) => b.s - a.s).slice(0, 3);
@@ -361,13 +415,13 @@ function initPlayground() {
       `Fruit (${escHtml(choices.join(', '))}): ${escHtml(val)}\n` +
       `<span class="log-fail">Error: '${escHtml(val)}' is not one of ${choices.map(c => `'${escHtml(c)}'`).join(', ')}.</span>` +
       `<span class="log-pass">${escHtml(hint)}</span>\n` +
-      `<span style="color:#94a3b8;">suggest_similar_input() matches: [${scored.map(x => `"${escHtml(x.c)}" (${(x.s*100).toFixed(0)}%)`).join(', ')}]</span>`;
+      `suggest_similar_input() -> [${scored.map(x => `"${escHtml(x.c)}" (${(x.s * 100).toFixed(0)}%)`).join(', ')}]`;
   };
   document.getElementById('sim-choices').oninput = runFuzzy;
   document.getElementById('sim-input').oninput = runFuzzy;
   runFuzzy();
 
-  // 2B. Task 005 ProgressBar ETA Smoothing & Custom Token Simulator
+  // 2B. Task 005 ETA Smoothing Simulator
   const runEta = () => {
     const alpha = parseFloat(document.getElementById('eta-slider').value);
     document.getElementById('eta-val-lbl').textContent = alpha.toFixed(2);
@@ -386,19 +440,19 @@ function initPlayground() {
       .replace('%(speed)s', `${(1 / smoothed[smoothed.length - 1]).toFixed(2)} it/s`);
     document.getElementById('sim-eta-out').innerHTML =
       `<span class="log-pass">${escHtml(rendered)}</span>\n` +
-      `<span style="color:#94a3b8;">Raw step durations (spike at step 3): [${rawSteps.map(x => x.toFixed(1)).join(', ')}]</span>\n` +
-      `<span style="color:#93c5fd;">Smoothed steps (eta_smoothing=${alpha.toFixed(2)}): [${smoothed.map(x => x.toFixed(2)).join(', ')}]</span>`;
+      `Raw step times:      [${rawSteps.map(x => x.toFixed(1)).join(', ')}]\n` +
+      `Smoothed (a=${alpha.toFixed(2)}):   [${smoothed.map(x => x.toFixed(2)).join(', ')}]`;
   };
   document.getElementById('eta-slider').oninput = runEta;
   document.getElementById('eta-tpl').oninput = runEta;
   runEta();
 
-  // 2C. Task 001 VirtualFileSystem Mini-Shell
+  // 2C. Task 001 VirtualFileSystem Sandbox
   let vfs = { '': null, 'config.ini': '[settings]\ndebug=true' };
   const logVfs = (msg, ok = true) => {
     const el = document.getElementById('vfs-out');
     const files = Object.keys(vfs).filter(k => k !== '').sort();
-    el.innerHTML = `<span class="${ok ? 'log-pass' : 'log-fail'}">${escHtml(msg)}</span>\n<span style="color:#94a3b8;">In-Memory VFS Tree (${files.length} entries): [${files.map(f => vfs[f] === null ? f + '/' : f).join(', ')}]</span>`;
+    el.innerHTML = `<span class="${ok ? 'log-pass' : 'log-fail'}">${escHtml(msg)}</span>\nIn-memory VFS (${files.length} entries): [${files.map(f => vfs[f] === null ? f + '/' : f).join(', ')}]`;
   };
   document.getElementById('btn-vfs-run').onclick = () => {
     const raw = document.getElementById('vfs-cmd').value.trim();
@@ -406,13 +460,13 @@ function initPlayground() {
     const cmd = parts[0], p = (parts[1] || '').replace(/^\/+|\/+$/g, '');
     if (cmd === 'mkdir') {
       if (!p || p in vfs) return logVfs(`FileExistsError: Directory already exists: '${p}'`, false);
-      vfs[p] = null; return logVfs(`vfs.mkdir("${p}") -> OK`);
+      vfs[p] = null; return logVfs(`vfs.mkdir("${p}") -> None`);
     }
     if (cmd === 'write') {
       const content = parts.slice(2).join(' ');
       if (!p) return logVfs(`IsADirectoryError: Cannot write to root`, false);
       if (p in vfs && vfs[p] !== null) return logVfs(`FileExistsError: File already exists: '${p}'`, false);
-      vfs[p] = content; return logVfs(`vfs.write_bytes("${p}", b"${content}") -> OK (${content.length} bytes)`);
+      vfs[p] = content; return logVfs(`vfs.write_bytes("${p}", b"${content}") -> ${content.length} bytes`);
     }
     if (cmd === 'read') {
       if (!(p in vfs)) return logVfs(`FileNotFoundError: File not found: '${p}'`, false);
@@ -421,26 +475,26 @@ function initPlayground() {
     }
     if (cmd === 'rm') {
       if (!(p in vfs)) return logVfs(`FileNotFoundError: Path not found: '${p}'`, false);
-      delete vfs[p]; return logVfs(`vfs.delete("${p}") -> OK`);
+      delete vfs[p]; return logVfs(`vfs.delete("${p}") -> None`);
     }
     if (cmd === 'ls') {
       const items = Object.keys(vfs).filter(k => k && (!p || k.startsWith(p + '/'))).sort();
       return logVfs(`vfs.listdir("${p}") -> [${items.map(x => `"${x}"`).join(', ')}]`);
     }
-    logVfs(`Unknown command '${cmd}'. Try: mkdir, write, read, ls, rm`, false);
+    logVfs(`Unknown command '${cmd}'. Supported: mkdir, write, read, ls, rm`, false);
   };
   document.getElementById('btn-vfs-reset').onclick = () => {
     vfs = { '': null, 'config.ini': '[settings]\ndebug=true' };
-    logVfs('SandboxContext exited & VirtualFileSystem reset cleanly.');
+    logVfs('SandboxContext exited; in-memory VirtualFileSystem reset.');
   };
-  logVfs('VirtualFileSystem ready in RAM (0 host disk writes). Click Run to execute!');
+  logVfs('VirtualFileSystem initialized in memory. Run mkdir, write, read, ls, or rm.');
 
-  // 3. Live Harbor 0.25.0 Config Generator
+  // 3. Harbor Config Preview
   const renderGen = () => {
     const id = document.getElementById('gen-id').value.trim() || 'task_006';
     const title = document.getElementById('gen-title').value.trim() || 'New Click Feature';
     const reg = document.getElementById('gen-reg').value.trim() || 'tests/test_commands.py';
-    document.getElementById('gen-toml-out').textContent =
+    const toml =
 `schema_version = "1.4"
 artifacts = ["/app/src"]
 
@@ -464,7 +518,7 @@ timeout_sec = 900.0
 [environment]
 build_timeout_sec = 600.0`;
 
-    document.getElementById('gen-testsh-out').textContent =
+    const testsh =
 `#!/bin/bash
 set -u
 
@@ -481,11 +535,16 @@ if pytest /app/tests/test_feature.py ${reg} -rA; then
 else
   echo 0 > /logs/verifier/reward.txt
 fi`;
+
+    document.getElementById('gen-toml-out').textContent = toml;
+    document.getElementById('gen-testsh-out').textContent = testsh;
+    document.getElementById('btn-copy-toml').onclick = () => navigator.clipboard?.writeText(toml);
+    document.getElementById('btn-copy-testsh').onclick = () => navigator.clipboard?.writeText(testsh);
   };
   ['gen-id', 'gen-title', 'gen-reg'].forEach(i => document.getElementById(i).oninput = renderGen);
   renderGen();
 }
 
 init().catch(err => {
-  document.body.innerHTML = `<pre style="color:#f87171;padding:24px;">Failed to load workbench data: ${err}</pre>`;
+  document.body.innerHTML = `<pre style="color:#b91c1c;padding:24px;font-family:monospace;">Failed to load workbench data: ${escHtml(err.message || err)}</pre>`;
 });
