@@ -23,6 +23,14 @@ let toastTimer = null;
 
 const PINNED_SHA = 'cf19179e8e2fd54c601378cec9e0d21bb12b6fb1';
 
+const TASK_ICONS = {
+  task_001: '<svg class="inline-logo accent" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  task_002: '<svg class="inline-logo accent" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>',
+  task_003: '<svg class="inline-logo accent" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+  task_004: '<svg class="inline-logo accent" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/><circle cx="6" cy="12" r="2"/></svg>',
+  task_005: '<svg class="inline-logo accent" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 17 8 12 12 15 16 7 21 11"/></svg>',
+};
+
 const FILE_ORDER = [
   'instruction.md',
   'task.toml',
@@ -707,7 +715,7 @@ function renderTaskExplorer() {
     const modShort = (t.patch_meta.modified_files || [])[0]?.split('/').pop() || 'click';
     btn.innerHTML = `
       <div class="task-row-id">
-        <span>${t.task_id}</span>
+        <span class="task-id-lockup">${TASK_ICONS[t.task_id] || ''}${t.task_id}</span>
         <span class="tag pass" style="font-size:10px;padding:1px 6px;">1.0 PASS</span>
       </div>
       <div class="task-row-title">${escHtml(t.title)}</div>
