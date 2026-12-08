@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Automated AI Coding Task Factory — Innodata AI Hackathon 2026">
+  <defs>
+    <linearGradient id="royalBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0A1020"/>
+      <stop offset="52%" stop-color="#111C35"/>
+      <stop offset="100%" stop-color="#0D162B"/>
+    </linearGradient>
+    <linearGradient id="goldLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#9A7B2C" stop-opacity="0.25"/>
+      <stop offset="25%" stop-color="#E2C26B" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#F7E3A3" stop-opacity="1"/>
+      <stop offset="75%" stop-color="#E2C26B" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#9A7B2C" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="goldBadge" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F5DF9A"/>
+      <stop offset="100%" stop-color="#C49A3A"/>
+    </linearGradient>
+    <linearGradient id="crestFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1A2C52"/>
+      <stop offset="100%" stop-color="#0E1A33"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx="50%" cy="0%" r="70%">
+      <stop offset="0%" stop-color="#2952A3" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#142347" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0A1020" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="subtleGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#FFFFFF" stroke-opacity="0.032" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Outer Canvas -->
+  <rect x="0" y="0" width="1200" height="300" rx="16" fill="url(#royalBg)"/>
+  <rect x="0" y="0" width="1200" height="300" rx="16" fill="url(#subtleGrid)"/>
+  <rect x="0" y="0" width="1200" height="300" rx="16" fill="url(#topGlow)"/>
+
+  <!-- Double Royal Border -->
+  <rect x="1" y="1" width="1198" height="298" rx="15.5" fill="none" stroke="url(#goldLine)" stroke-width="1.5"/>
+  <rect x="9" y="9" width="1182" height="282" rx="10.5" fill="none" stroke="#E2C26B" stroke-opacity="0.18" stroke-width="1"/>
+
+  <!-- Subtle Corner Ornaments -->
+  <path d="M 22 34 L 22 22 L 34 22" fill="none" stroke="#E2C26B" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M 1178 34 L 1178 22 L 1166 22" fill="none" stroke="#E2C26B" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M 22 266 L 22 278 L 34 278" fill="none" stroke="#E2C26B" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M 1178 266 L 1178 278 L 1166 278" fill="none" stroke="#E2C26B" stroke-width="1.6" stroke-linecap="round"/>
+
+  <!-- Left Bespoke Royal Crest Emblem -->
+  <g transform="translate(56, 48)">
+    <!-- Shield silhouette -->
+    <path d="M 52 0 L 100 16 L 100 62 C 100 96 76 116 52 128 C 28 116 4 96 4 62 L 4 16 Z"
+          fill="url(#crestFill)" stroke="url(#goldBadge)" stroke-width="2"/>
+    <path d="M 52 9 L 91 22 L 91 60 C 91 88 71 105 52 116 C 33 105 13 88 13 60 L 13 22 Z"
+          fill="none" stroke="#E2C26B" stroke-opacity="0.32" stroke-width="1"/>
+    <!-- Minimal Crown Accent at Crest Top -->
+    <path d="M 35 33 L 40 23 L 46 29 L 52 19 L 58 29 L 64 23 L 69 33 Z"
+          fill="url(#goldBadge)"/>
+    <!-- Crisp Code Chevrons & Verified Slash Inside Crest -->
+    <path d="M 38 56 L 26 68 L 38 80" fill="none" stroke="#F5DF9A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 66 56 L 78 68 L 66 80" fill="none" stroke="#F5DF9A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 56 50 L 48 86" fill="none" stroke="#60A5FA" stroke-width="2.8" stroke-linecap="round"/>
+    <!-- Container Base Bar -->
+    <rect x="34" y="94" width="36" height="4" rx="2" fill="#34D399"/>
+  </g>
+
+  <!-- Eyebrow Pill -->
+  <g transform="translate(190, 44)">
+    <rect x="0" y="0" width="490" height="26" rx="13" fill="#162544" stroke="#E2C26B" stroke-opacity="0.45" stroke-width="1"/>
+    <circle cx="16" cy="13" r="3.5" fill="#E2C26B"/>
+    <text x="29" y="17" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" letter-spacing="1.4" fill="#F2DC9B">
+      INNODATA AI HACKATHON 2026 · TRACK 01 · BENCHMARK FACTORY
+    </text>
+  </g>
+
+  <!-- Right Target Pill -->
+  <g transform="translate(888, 44)">
+    <rect x="0" y="0" width="256" height="26" rx="13" fill="#0F2922" stroke="#34D399" stroke-opacity="0.48" stroke-width="1"/>
+    <circle cx="16" cy="13" r="3.5" fill="#34D399"/>
+    <text x="29" y="17" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" letter-spacing="0.4" fill="#A7F3D0">
+      pallets/click 8.5.1 · cf19179
+    </text>
+  </g>
+
+  <!-- Main Display Title -->
+  <text x="190" y="118" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-0.8" fill="#FFFFFF">
+    Automated AI Coding Task Factory
+  </text>
+
+  <!-- Concise Subtitle -->
+  <text x="190" y="149" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#B8C7E0">
+    Multi-Repository AST Synthesis  ·  Algorithmic Difficulty Calibration  ·  AST Mutation Auditing  ·  Harbor v0.25.0 Docker
+  </text>
+
+  <!-- Subtle Gold Divider -->
+  <line x1="56" y1="192" x2="1144" y2="192" stroke="url(#goldLine)" stroke-width="1"/>
+
+  <!-- Engraved Bottom 5-Metric Strip -->
+  <g transform="translate(56, 210)">
+    <!-- Metric 1 -->
+    <rect x="0" y="0" width="206" height="60" rx="9" fill="#0E1930" stroke="#E2C26B" stroke-opacity="0.28" stroke-width="1"/>
+    <text x="15" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="0.9" fill="#93A6C8">HARBOR LINT · SCHEMA 1.4</text>
+    <text x="15" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="800" fill="#34D399">8 / 8 PASS</text>
+    <text x="192" y="45" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#6EE7B7">0 warn</text>
+
+    <!-- Metric 2 -->
+    <rect x="220" y="0" width="206" height="60" rx="9" fill="#0E1930" stroke="#E2C26B" stroke-opacity="0.28" stroke-width="1"/>
+    <text x="235" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="0.9" fill="#93A6C8">DOCKER NOP BASELINE</text>
+    <text x="235" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="800" fill="#FBBF24">8 / 8 · 0.0</text>
+    <text x="412" y="45" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#FDE68A">0 exc</text>
+
+    <!-- Metric 3 -->
+    <rect x="440" y="0" width="206" height="60" rx="9" fill="#0E1930" stroke="#E2C26B" stroke-opacity="0.28" stroke-width="1"/>
+    <text x="455" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="0.9" fill="#93A6C8">DOCKER ORACLE REWARD</text>
+    <text x="455" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="800" fill="#34D399">8 / 8 · 1.0</text>
+    <text x="632" y="45" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#6EE7B7">2,600 pass</text>
+
+    <!-- Metric 4 -->
+    <rect x="660" y="0" width="206" height="60" rx="9" fill="#0E1930" stroke="#E2C26B" stroke-opacity="0.28" stroke-width="1"/>
+    <text x="675" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="0.9" fill="#93A6C8">AST PATCH MUTATION</text>
+    <text x="675" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="800" fill="#F5DF9A">84.6% KILL</text>
+    <text x="852" y="45" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#E2C26B">44 / 52</text>
+
+    <!-- Metric 5 -->
+    <rect x="880" y="0" width="208" height="60" rx="9" fill="#0E1930" stroke="#E2C26B" stroke-opacity="0.28" stroke-width="1"/>
+    <text x="895" y="22" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="0.9" fill="#93A6C8">FACTORY &amp; LIVE QA</text>
+    <text x="895" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="19" font-weight="800" fill="#93C5FD">9/9 · 57/57</text>
+    <text x="1074" y="45" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" fill="#BFDBFE">SHA match</text>
+  </g>
+</svg>
