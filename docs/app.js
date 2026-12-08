@@ -1,11 +1,24 @@
 let DATA = null;
 let activeTaskId = 'task_001';
 let activeFile = 'instruction.md';
+let activeIdeMode = 'primary'; // primary = Unified/Source, secondary = Split Diff/Rendered MD
+let ideWrap = false;
+let cliAgent = 'oracle';
+
 let logTaskId = 'task_001';
 let logRunKey = 'final_oracle';
+let logViewMode = 'single'; // single | compare
+
 let pipeStage = 2;
 let pipeMode = 'oracle';
+let pipeTaskId = 'task_001';
+let pipeReplayTimer = null;
+
+let covMetric = 'tests'; // tests | patch | runtime
 let candStatusFilter = 'all';
+let activeAstMod = 'src/click/testing.py';
+let activeQcPreset = 'task_001';
+let activeEtaProfile = 'spike';
 let toastTimer = null;
 
 const PINNED_SHA = 'cf19179e8e2fd54c601378cec9e0d21bb12b6fb1';
@@ -28,6 +41,12 @@ const VIEW_LABELS = {
   logs: 'Harbor Trials',
   ast: 'AST & Discovery',
   playground: 'Interactive Sandbox',
+};
+
+const ETA_PROFILES = {
+  spike: { title: 'Live Spike Dampening Curve (4.5s Spike at Step 3)', raw: [1.0, 1.2, 4.5, 1.1, 0.9, 1.0] },
+  burst: { title: 'Bursty I/O Workload Curve (Steps 2 & 5 Spikes)', raw: [0.8, 3.6, 1.1, 0.9, 4.2, 1.0] },
+  steady: { title: 'Steady Workload Curve (Low Variance)', raw: [1.1, 1.0, 1.2, 1.1, 1.0, 1.1] },
 };
 
 const PIPELINE_STAGES = [
@@ -57,6 +76,10 @@ function escHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+function escRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function showToast(msg) {
   const el = document.getElementById('toast');
   if (!el) return;
@@ -66,16 +89,39 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
 }
 
+function downloadTextFile(filename, content) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 500);
+  showToast(`Downloaded ${filename}`);
+}
+
 function updateBreadcrumb(viewName) {
   const bc = document.getElementById('topbar-breadcrumb');
   if (!bc) return;
   let label = VIEW_LABELS[viewName] || 'Overview';
   if (viewName === 'tasks') label = `Task Packages / ${activeTaskId} / ${activeFile}`;
-  else if (viewName === 'logs') label = `Harbor Trials / ${logTaskId} (${logRunKey.replace('_', ' ')})`;
+  else if (viewName === 'logs') label = `Harbor Trials / ${logTaskId} (${logViewMode === 'compare' ? 'compare' : logRunKey.replace('_', ' ')})`;
+  else if (viewName === 'ast') label = `AST & Discovery / ${activeAstMod.replace('src/click/', '')}`;
   bc.textContent = label;
 }
 
-function switchView(viewName) {
+function syncHash(viewName) {
+  let target = `#${viewName}`;
+  if (viewName === 'tasks') target = `#tasks/${activeTaskId}/${activeFile}`;
+  else if (viewName === 'logs') target = `#logs/${logTaskId}/${logRunKey}`;
+  if (window.location.hash !== target) {
+    history.replaceState(null, '', target);
+  }
+}
+
+function switchView(viewName, skipHash = false) {
   document.querySelectorAll('.nav-item').forEach(btn => {
     const isAct = btn.dataset.view === viewName;
     btn.classList.toggle('active', isAct);
@@ -83,6 +129,7 @@ function switchView(viewName) {
   });
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${viewName}`));
   updateBreadcrumb(viewName);
+  if (!skipHash) syncHash(viewName);
   window.scrollTo({ top: 0 });
 }
 
@@ -90,7 +137,22 @@ document.querySelectorAll('.nav-item').forEach(btn => {
   btn.addEventListener('click', () => switchView(btn.dataset.view));
 });
 
-/* Lightweight, single-pass, HTML-safe syntax highlighting for light theme */
+/* Safe HTML-tag-aware search highlight (never corrupts tags) */
+function highlightSearchInHtml(html, query) {
+  if (!query) return { html, count: 0 };
+  const re = new RegExp(escRegex(escHtml(query)), 'gi');
+  let count = 0;
+  const out = html.split(/(<[^>]+>)/g).map((seg, i) => {
+    if (i % 2 === 1) return seg; // HTML tag
+    return seg.replace(re, (m) => {
+      count += 1;
+      return `<mark class="find-hit">${m}</mark>`;
+    });
+  }).join('');
+  return { html: out, count };
+}
+
+/* Lightweight single-pass HTML-safe syntax highlighter */
 function highlightLine(rawLine, lang) {
   const esc = escHtml(rawLine);
   if (!rawLine.trim()) return esc;
@@ -155,6 +217,107 @@ function detectLang(fname) {
   return 'text';
 }
 
+/* Safe Markdown -> HTML renderer for instruction.md preview */
+function renderMarkdown(md) {
+  const lines = md.split('\n');
+  let html = '';
+  let inList = false;
+  let inCode = false;
+  let codeBuf = [];
+
+  const fmtInline = (s) => escHtml(s)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code class="mono">$1</code>');
+
+  const closeList = () => { if (inList) { html += '</ul>'; inList = false; } };
+
+  for (const line of lines) {
+    if (line.trim().startsWith('```')) {
+      closeList();
+      if (!inCode) { inCode = true; codeBuf = []; }
+      else {
+        html += `<pre><code>${escHtml(codeBuf.join('\n'))}</code></pre>`;
+        inCode = false;
+      }
+      continue;
+    }
+    if (inCode) { codeBuf.push(line); continue; }
+    if (!line.trim()) { closeList(); continue; }
+    const h = line.match(/^(#{1,3})\s+(.*)$/);
+    if (h) {
+      closeList();
+      html += `<h${h[1].length}>${fmtInline(h[2])}</h${h[1].length}>`;
+      continue;
+    }
+    const li = line.match(/^\s*[-*]\s+(.*)$/);
+    if (li) {
+      if (!inList) { html += '<ul>'; inList = true; }
+      html += `<li>${fmtInline(li[1])}</li>`;
+      continue;
+    }
+    closeList();
+    html += `<p>${fmtInline(line)}</p>`;
+  }
+  closeList();
+  if (inCode) html += `<pre><code>${escHtml(codeBuf.join('\n'))}</code></pre>`;
+  return html;
+}
+
+/* Parse unified diff into side-by-side split diff rows */
+function renderSplitDiff(patchText) {
+  const lines = patchText.split('\n');
+  const rows = [];
+  let oldLn = 0, newLn = 0;
+  let delBuf = [], addBuf = [];
+
+  const flushBuffers = () => {
+    const n = Math.max(delBuf.length, addBuf.length);
+    for (let i = 0; i < n; i++) {
+      const d = delBuf[i];
+      const a = addBuf[i];
+      rows.push(`<tr>
+        <td class="sd-ln">${d ? d.ln : ''}</td>
+        <td class="sd-code ${d ? 'sd-del' : 'sd-empty'}">${d ? escHtml(d.txt) : ''}</td>
+        <td class="sd-ln">${a ? a.ln : ''}</td>
+        <td class="sd-code ${a ? 'sd-add' : 'sd-empty'}">${a ? escHtml(a.txt) : ''}</td>
+      </tr>`);
+    }
+    delBuf = []; addBuf = [];
+  };
+
+  for (const line of lines) {
+    if (line.startsWith('diff ') || line.startsWith('index ') || line.startsWith('---') || line.startsWith('+++')) {
+      flushBuffers();
+      rows.push(`<tr class="sd-hunk"><td colspan="4">${escHtml(line)}</td></tr>`);
+      continue;
+    }
+    const hm = line.match(/^@@\s+-(\d+)(?:,\d+)?\s+\+(\d+)(?:,\d+)?\s+@@(.*)$/);
+    if (hm) {
+      flushBuffers();
+      oldLn = Number(hm[1]);
+      newLn = Number(hm[2]);
+      rows.push(`<tr class="sd-hunk"><td colspan="4">${escHtml(line)}</td></tr>`);
+      continue;
+    }
+    if (line.startsWith('-')) {
+      delBuf.push({ ln: oldLn++, txt: line.slice(1) });
+    } else if (line.startsWith('+')) {
+      addBuf.push({ ln: newLn++, txt: line.slice(1) });
+    } else {
+      flushBuffers();
+      const txt = line.startsWith(' ') ? line.slice(1) : line;
+      rows.push(`<tr>
+        <td class="sd-ln">${oldLn ? oldLn++ : ''}</td>
+        <td class="sd-code">${escHtml(txt)}</td>
+        <td class="sd-ln">${newLn ? newLn++ : ''}</td>
+        <td class="sd-code">${escHtml(txt)}</td>
+      </tr>`);
+    }
+  }
+  flushBuffers();
+  return `<div class="split-diff-wrap"><table class="split-diff-table"><colgroup><col style="width:44px"/><col/><col style="width:44px"/><col/></colgroup><tbody>${rows.join('')}</tbody></table></div>`;
+}
+
 function durationSec(started, finished) {
   if (!started || !finished) return null;
   const s = Date.parse(started);
@@ -163,9 +326,33 @@ function durationSec(started, finished) {
   return Math.max(1, Math.round((f - s) / 1000));
 }
 
-function extractPytestTime(summary) {
-  const m = String(summary || '').match(/in\s+([\d.]+s)/);
-  return m ? m[1] : '—';
+function extractPytestSec(summary) {
+  const m = String(summary || '').match(/in\s+([\d.]+)s/);
+  return m ? parseFloat(m[1]) : 0;
+}
+
+function applyHashRoute() {
+  const raw = (window.location.hash || '').replace(/^#/, '');
+  if (!raw) return;
+  const parts = raw.split('/');
+  const v = parts[0];
+  if (v === 'tasks' && parts[1] && DATA.tasks[parts[1]]) {
+    activeTaskId = parts[1];
+    const rest = parts.slice(2).join('/');
+    if (rest && FILE_ORDER.includes(rest)) activeFile = rest;
+    renderTaskExplorer();
+    switchView('tasks', true);
+  } else if (v === 'logs' && parts[1] && DATA.tasks[parts[1]]) {
+    logTaskId = parts[1];
+    if (parts[2] && ['final_oracle', 'final_nop', 'initial_oracle'].includes(parts[2])) logRunKey = parts[2];
+    renderLogViewer();
+    switchView('logs', true);
+  } else if (v === 'playground') {
+    switchView('playground', true);
+    if (parts[1]) document.querySelector(`.pg-tab[data-pg="${parts[1]}"]`)?.click();
+  } else if (VIEW_LABELS[v]) {
+    switchView(v, true);
+  }
 }
 
 async function init() {
@@ -184,7 +371,11 @@ async function init() {
   renderAstAndCandidates();
   initPlayground();
   initCommandPalette();
-  updateBreadcrumb('overview');
+  initKeyboardShortcuts();
+
+  applyHashRoute();
+  window.addEventListener('hashchange', applyHashRoute);
+  if (!window.location.hash) updateBreadcrumb('overview');
 }
 
 /* ==================== VIEW 1: OVERVIEW ==================== */
@@ -192,8 +383,22 @@ function renderOverview() {
   document.getElementById('btn-jump-tasks').onclick = () => switchView('tasks');
   document.getElementById('btn-jump-playground').onclick = () => switchView('playground');
 
+  const stopReplay = () => {
+    if (pipeReplayTimer) {
+      clearInterval(pipeReplayTimer);
+      pipeReplayTimer = null;
+      const btn = document.getElementById('btn-pipe-replay');
+      if (btn) btn.innerHTML = '&#9654; Replay Run';
+    }
+  };
+
   const renderPipe = () => {
     const isOracle = pipeMode === 'oracle';
+    const task = DATA.tasks[pipeTaskId] || DATA.tasks.task_001;
+    const runMeta = isOracle ? task.final_oracle : task.final_nop;
+    const modsShort = (task.patch_meta.modified_files || []).map(f => f.split('/').pop()).join(', ');
+    const kb = ((task.patch_meta.patch_bytes || 0) / 1024).toFixed(1);
+
     document.querySelectorAll('#pipe-mode-toggle .seg-toggle-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.mode === pipeMode);
     });
@@ -217,17 +422,18 @@ function renderOverview() {
       }
     });
 
-    const s1Sub = document.getElementById('svg-stage1-sub');
+    document.getElementById('svg-stage0-sub').textContent = `Target: ${modsShort.slice(0, 22)}`;
+    document.getElementById('svg-stage0-chip').textContent = `patch ${kb} KB · clean`;
+    document.getElementById('svg-stage1-sub').textContent = isOracle ? `solve.sh patches ${modsShort.split(',')[0]}` : 'Untouched baseline cf19179';
+    document.getElementById('svg-stage3-sub').textContent = `${runMeta.feature_tests_passed} F2P + ${runMeta.regression_tests_passed} P2P pass`;
+
     const rBg = document.getElementById('svg-reward-bg');
     const rTxt = document.getElementById('svg-reward-txt');
-    if (s1Sub) s1Sub.textContent = isOracle ? 'solve.sh patches /app/src' : 'Untouched baseline cf19179';
-    if (rBg && rTxt) {
-      rBg.classList.toggle('pass', isOracle);
-      rBg.classList.toggle('warn', !isOracle);
-      rTxt.classList.toggle('pass', isOracle);
-      rTxt.classList.toggle('warn', !isOracle);
-      rTxt.textContent = isOracle ? 'reward.txt → 1.0 PASS' : 'reward.txt → 0.0 BASE';
-    }
+    rBg.classList.toggle('pass', isOracle);
+    rBg.classList.toggle('warn', !isOracle);
+    rTxt.classList.toggle('pass', isOracle);
+    rTxt.classList.toggle('warn', !isOracle);
+    rTxt.textContent = isOracle ? 'reward.txt → 1.0 PASS' : 'reward.txt → 0.0 BASE';
 
     const st = PIPELINE_STAGES[pipeStage];
     const desc = isOracle ? st.oracleDesc : st.nopDesc;
@@ -235,16 +441,43 @@ function renderOverview() {
       <span style="max-width:68ch;text-wrap:pretty;">${escHtml(desc)}</span>
       <span style="display:flex;gap:6px;flex-wrap:wrap;">${st.paths.map(p => `<code>${escHtml(p)}</code>`).join('')}</span>
     `;
+
+    const consoleStageLines = [
+      `$ factory synthesize --task ${task.task_id} --target ${modsShort} → patch ${kb} KB verified in Git worktree`,
+      isOracle
+        ? `$ docker exec container-a /solution/solve.sh → git apply solution.patch (${modsShort}) [exit 0]`
+        : `$ docker exec container-a nop-agent → /app/src left untouched at cf19179 [exit 0]`,
+      `$ harbor artifacts extract /app/src → /logs/artifacts/app/src (SHA-256 ${task.checksum.slice(0, 12)}...)`,
+      `$ docker exec container-b /tests/test.sh → ${runMeta.pytest_summary} → reward.txt = ${runMeta.reward.toFixed(1)}`,
+    ];
+    document.getElementById('pipe-live-console').innerHTML = `
+      <div class="pipe-console-line">
+        <span class="tag ${isOracle ? 'pass' : 'warn'}">${task.task_id} · ${runMeta.trial_name}</span>
+        <span>${escHtml(consoleStageLines[pipeStage])}</span>
+      </div>
+      <button type="button" class="btn sm" id="btn-pipe-open-log">Inspect Full Log &rarr;</button>
+    `;
+    document.getElementById('btn-pipe-open-log').onclick = () => {
+      logTaskId = task.task_id;
+      logRunKey = isOracle ? 'final_oracle' : 'final_nop';
+      renderLogViewer();
+      switchView('logs');
+    };
   };
 
+  document.getElementById('pipe-task-select').onchange = (e) => {
+    pipeTaskId = e.target.value;
+    renderPipe();
+  };
   document.querySelectorAll('#pipeline-steps .pipe-step').forEach(b => {
-    b.onclick = () => { pipeStage = Number(b.dataset.stage); renderPipe(); };
+    b.onclick = () => { stopReplay(); pipeStage = Number(b.dataset.stage); renderPipe(); };
   });
   document.querySelectorAll('#arch-svg .arch-node').forEach(g => {
-    g.onclick = () => { pipeStage = Number(g.dataset.node); renderPipe(); };
+    g.onclick = () => { stopReplay(); pipeStage = Number(g.dataset.node); renderPipe(); };
     g.onkeydown = (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
+        stopReplay();
         pipeStage = Number(g.dataset.node);
         renderPipe();
       }
@@ -254,42 +487,95 @@ function renderOverview() {
     b.onclick = () => { pipeMode = b.dataset.mode; renderPipe(); };
   });
   document.getElementById('btn-pipe-next').onclick = () => {
+    stopReplay();
     pipeStage = (pipeStage + 1) % PIPELINE_STAGES.length;
     renderPipe();
   };
+  document.getElementById('btn-pipe-replay').onclick = () => {
+    if (pipeReplayTimer) { stopReplay(); return; }
+    const btn = document.getElementById('btn-pipe-replay');
+    btn.innerHTML = '&#10074;&#10074; Pause';
+    pipeStage = 0;
+    renderPipe();
+    pipeReplayTimer = setInterval(() => {
+      if (pipeStage >= PIPELINE_STAGES.length - 1) {
+        stopReplay();
+        return;
+      }
+      pipeStage += 1;
+      renderPipe();
+    }, 900);
+  };
   renderPipe();
 
-  // Chart 1: Per-Task Test Coverage & Patch Footprint
+  // Chart 1: Multi-metric Benchmark Comparison
   const tasksArr = Object.values(DATA.tasks);
-  const maxTotal = Math.max(...tasksArr.map(t => (t.final_oracle.feature_tests_passed || 0) + (t.final_oracle.regression_tests_passed || 0)), 1);
-  const covEl = document.getElementById('chart-coverage');
-  covEl.innerHTML = `<div class="cov-list">${tasksArr.map(t => {
-    const f2p = t.final_oracle.feature_tests_passed || 0;
-    const reg = t.final_oracle.regression_tests_passed || 0;
-    const f2pPct = Math.max(8, Math.round((f2p / maxTotal) * 100));
-    const regPct = Math.max(10, Math.round((reg / maxTotal) * 100));
-    const kb = ((t.patch_meta.patch_bytes || 0) / 1024).toFixed(1);
-    const pt = extractPytestTime(t.final_oracle.pytest_summary);
-    return `
-      <button type="button" class="cov-row" data-cov-task="${t.task_id}">
-        <div class="cov-head">
-          <span class="cov-id">${t.task_id} · <span style="font-family:var(--sans);font-weight:500;color:var(--ink-secondary);">${escHtml(t.title.slice(0, 34))}${t.title.length > 34 ? '…' : ''}</span></span>
-          <span class="cov-meta">${f2p} F2P + ${reg} reg · ${kb} KB · ${pt}</span>
-        </div>
-        <div class="cov-track">
-          <span class="cov-fill-f2p" style="width:${Math.min(f2pPct, 18)}%;"></span>
-          <span class="cov-fill-reg" style="width:${Math.min(regPct, 82)}%;"></span>
-        </div>
-      </button>
-    `;
-  }).join('')}</div>`;
-  covEl.querySelectorAll('[data-cov-task]').forEach(btn => {
-    btn.onclick = () => {
-      activeTaskId = btn.dataset.covTask;
-      renderTaskExplorer();
-      switchView('tasks');
-    };
+  const renderCoverageChart = () => {
+    document.querySelectorAll('#cov-metric-toggle .seg-toggle-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.metric === covMetric);
+    });
+    const covEl = document.getElementById('chart-coverage');
+    if (covMetric === 'tests') {
+      const maxTotal = Math.max(...tasksArr.map(t => (t.final_oracle.feature_tests_passed || 0) + (t.final_oracle.regression_tests_passed || 0)), 1);
+      covEl.innerHTML = `<div class="cov-list">${tasksArr.map(t => {
+        const f2p = t.final_oracle.feature_tests_passed || 0;
+        const reg = t.final_oracle.regression_tests_passed || 0;
+        const f2pPct = Math.max(8, Math.round((f2p / maxTotal) * 100));
+        const regPct = Math.max(10, Math.round((reg / maxTotal) * 100));
+        const kb = ((t.patch_meta.patch_bytes || 0) / 1024).toFixed(1);
+        const pt = extractPytestSec(t.final_oracle.pytest_summary).toFixed(2) + 's';
+        return `
+          <button type="button" class="cov-row" data-cov-task="${t.task_id}">
+            <div class="cov-head">
+              <span class="cov-id">${t.task_id} · <span style="font-family:var(--sans);font-weight:500;color:var(--ink-secondary);">${escHtml(t.title)}</span></span>
+              <span class="cov-meta">${f2p} F2P + ${reg} reg · ${kb} KB · ${pt}</span>
+            </div>
+            <div class="cov-track">
+              <span class="cov-fill-f2p" style="width:${Math.min(f2pPct, 18)}%;"></span>
+              <span class="cov-fill-reg" style="width:${Math.min(regPct, 82)}%;"></span>
+            </div>
+          </button>
+        `;
+      }).join('')}</div>`;
+    } else if (covMetric === 'patch') {
+      const maxB = Math.max(...tasksArr.map(t => t.patch_meta.patch_bytes || 0), 1);
+      covEl.innerHTML = `<div class="cov-list">${tasksArr.map(t => {
+        const bytes = t.patch_meta.patch_bytes || 0;
+        const pct = Math.max(10, Math.round((bytes / maxB) * 100));
+        return `
+          <button type="button" class="cov-row" data-cov-task="${t.task_id}">
+            <div class="cov-head">
+              <span class="cov-id">${t.task_id} · <span style="font-family:var(--sans);font-weight:500;color:var(--ink-secondary);">${escHtml(t.title)}</span></span>
+              <span class="cov-meta">${(bytes / 1024).toFixed(2)} KB (${bytes} B)</span>
+            </div>
+            <div class="cov-track"><span class="cov-fill-f2p" style="width:${pct}%;border-radius:4px;"></span></div>
+          </button>
+        `;
+      }).join('')}</div>`;
+    } else {
+      const maxS = Math.max(...tasksArr.map(t => extractPytestSec(t.final_oracle.pytest_summary)), 0.1);
+      covEl.innerHTML = `<div class="cov-list">${tasksArr.map(t => {
+        const sec = extractPytestSec(t.final_oracle.pytest_summary);
+        const pct = Math.max(8, Math.round((sec / maxS) * 100));
+        return `
+          <button type="button" class="cov-row" data-cov-task="${t.task_id}">
+            <div class="cov-head">
+              <span class="cov-id">${t.task_id} · <span style="font-family:var(--sans);font-weight:500;color:var(--ink-secondary);">${escHtml(t.title)}</span></span>
+              <span class="cov-meta">${sec.toFixed(2)}s Oracle pytest · ${t.final_oracle.regression_tests_passed + t.final_oracle.feature_tests_passed} tests</span>
+            </div>
+            <div class="cov-track"><span class="cov-fill-reg" style="width:${pct}%;border-radius:4px;"></span></div>
+          </button>
+        `;
+      }).join('')}</div>`;
+    }
+    covEl.querySelectorAll('[data-cov-task]').forEach(btn => {
+      btn.onclick = () => { activeTaskId = btn.dataset.covTask; renderTaskExplorer(); switchView('tasks'); };
+    });
+  };
+  document.querySelectorAll('#cov-metric-toggle .seg-toggle-btn').forEach(b => {
+    b.onclick = () => { covMetric = b.dataset.metric; renderCoverageChart(); };
   });
+  renderCoverageChart();
 
   // Chart 2: Docker Trial Reward Progression Matrix
   const progEl = document.getElementById('chart-progression');
@@ -324,47 +610,69 @@ function renderOverview() {
     btn.onclick = () => {
       logTaskId = btn.dataset.progTask;
       logRunKey = btn.dataset.progRun;
+      logViewMode = 'single';
       renderLogViewer();
       switchView('logs');
     };
   });
 
-  // Matrix Table
-  const tbody = document.getElementById('matrix-tbody');
-  tbody.innerHTML = '';
-  tasksArr.forEach(t => {
-    const fn = t.final_nop;
-    const fo = t.final_oracle;
-    const tr = document.createElement('tr');
-    tr.className = 'clickable';
-    tr.innerHTML = `
-      <td><code class="mono">${t.task_id}</code></td>
-      <td style="font-weight:600;">${escHtml(t.title)}</td>
-      <td><span class="tag pass"><span class="status-dot pass"></span>PASS</span></td>
-      <td><span class="tag warn">${fn.reward.toFixed(1)}</span></td>
-      <td style="font-family:var(--mono);font-size:12px;color:var(--ink-secondary);">${escHtml(fn.pytest_summary)}</td>
-      <td><span class="tag pass">${fo.reward.toFixed(1)}</span></td>
-      <td style="font-family:var(--mono);font-size:12px;color:var(--pass);">${escHtml(fo.pytest_summary)}</td>
-      <td style="white-space:nowrap;">
-        <button class="btn sm" data-inspect="${t.task_id}">Files</button>
-        <button class="btn sm" data-log="${t.task_id}">Logs</button>
-      </td>
-    `;
-    tr.addEventListener('click', (e) => {
-      if (e.target.dataset.log) {
-        logTaskId = e.target.dataset.log;
-        renderLogViewer();
-        switchView('logs');
-      } else {
-        activeTaskId = t.task_id;
-        renderTaskExplorer();
-        switchView('tasks');
-      }
+  // Sortable & Searchable Validation Matrix
+  const renderMatrix = () => {
+    const q = (document.getElementById('matrix-search').value || '').trim().toLowerCase();
+    const sortBy = document.getElementById('matrix-sort').value;
+    const filtered = tasksArr.filter(t => !q || (t.task_id + ' ' + t.title + ' ' + t.final_oracle.pytest_summary).toLowerCase().includes(q));
+    filtered.sort((a, b) => {
+      if (sortBy === 'f2p') return (b.final_oracle.feature_tests_passed || 0) - (a.final_oracle.feature_tests_passed || 0);
+      if (sortBy === 'reg') return (b.final_oracle.regression_tests_passed || 0) - (a.final_oracle.regression_tests_passed || 0);
+      if (sortBy === 'patch') return (b.patch_meta.patch_bytes || 0) - (a.patch_meta.patch_bytes || 0);
+      return a.task_id.localeCompare(b.task_id);
     });
-    tbody.appendChild(tr);
-  });
 
-  // Engineering Audit Postmortem Cards
+    const tbody = document.getElementById('matrix-tbody');
+    tbody.innerHTML = '';
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="color:var(--ink-muted);">No matching tasks.</td></tr>';
+      return;
+    }
+    filtered.forEach(t => {
+      const fn = t.final_nop;
+      const fo = t.final_oracle;
+      const tr = document.createElement('tr');
+      tr.className = 'clickable';
+      tr.innerHTML = `
+        <td><code class="mono">${t.task_id}</code></td>
+        <td style="font-weight:600;">${escHtml(t.title)}</td>
+        <td><span class="tag pass"><span class="status-dot pass"></span>PASS</span></td>
+        <td><span class="tag warn">${fn.reward.toFixed(1)}</span></td>
+        <td style="font-family:var(--mono);font-size:12px;color:var(--ink-secondary);">${escHtml(fn.pytest_summary)}</td>
+        <td><span class="tag pass">${fo.reward.toFixed(1)}</span></td>
+        <td style="font-family:var(--mono);font-size:12px;color:var(--pass);">${escHtml(fo.pytest_summary)}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn sm" data-inspect="${t.task_id}">Files</button>
+          <button class="btn sm" data-log="${t.task_id}">Logs</button>
+          <a class="btn sm" href="${t.download_url}" download data-dl="1">.zip</a>
+        </td>
+      `;
+      tr.addEventListener('click', (e) => {
+        if (e.target.dataset.dl) { e.stopPropagation(); return; }
+        if (e.target.dataset.log) {
+          logTaskId = e.target.dataset.log;
+          renderLogViewer();
+          switchView('logs');
+        } else {
+          activeTaskId = t.task_id;
+          renderTaskExplorer();
+          switchView('tasks');
+        }
+      });
+      tbody.appendChild(tr);
+    });
+  };
+  document.getElementById('matrix-search').oninput = renderMatrix;
+  document.getElementById('matrix-sort').onchange = renderMatrix;
+  renderMatrix();
+
+  // Audit Cards
   document.getElementById('corrections-grid').innerHTML = DATA.meta.corrections.map(c => `
     <article class="audit-card">
       <div class="audit-card-head">
@@ -389,7 +697,7 @@ function renderOverview() {
   `).join('');
 }
 
-/* ==================== VIEW 2: TASK EXPLORER ==================== */
+/* ==================== VIEW 2: TASK EXPLORER (ADVANCED LIGHT IDE) ==================== */
 function renderTaskExplorer() {
   const listEl = document.getElementById('explorer-task-list');
   listEl.innerHTML = '';
@@ -408,7 +716,7 @@ function renderTaskExplorer() {
         <span>${t.final_oracle.feature_tests_passed} F2P · ${((t.patch_meta.patch_bytes || 0) / 1024).toFixed(1)} KB</span>
       </div>
     `;
-    btn.addEventListener('click', () => { activeTaskId = t.task_id; renderTaskExplorer(); });
+    btn.addEventListener('click', () => { activeTaskId = t.task_id; activeIdeMode = 'primary'; renderTaskExplorer(); });
     listEl.appendChild(btn);
   });
 
@@ -425,13 +733,39 @@ function renderTaskExplorer() {
     switchView('logs');
   };
 
+  // Reproducible CLI bar
+  const updateCli = () => {
+    const cmd = `harbor run -p tasks/${activeTaskId} -a ${cliAgent}`;
+    document.getElementById('exp-harbor-cmd').textContent = cmd;
+    document.querySelectorAll('#cli-agent-toggle .seg-toggle-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.cliAgent === cliAgent);
+    });
+    document.getElementById('btn-copy-cli').onclick = async () => {
+      try { await navigator.clipboard?.writeText(cmd); } catch {}
+      const b = document.getElementById('btn-copy-cli');
+      b.textContent = 'Copied';
+      showToast(`Copied: ${cmd}`);
+      setTimeout(() => b.textContent = 'Copy CLI', 1200);
+    };
+  };
+  document.querySelectorAll('#cli-agent-toggle .seg-toggle-btn').forEach(b => {
+    b.onclick = () => { cliAgent = b.dataset.cliAgent; updateCli(); };
+  });
+  updateCli();
+
+  // File tabs
   const tabsEl = document.getElementById('explorer-file-tabs');
   tabsEl.innerHTML = '';
   FILE_ORDER.forEach(fname => {
     const tb = document.createElement('button');
     tb.className = `tab-btn ${fname === activeFile ? 'active' : ''}`;
     tb.textContent = fname;
-    tb.addEventListener('click', () => { activeFile = fname; renderTaskExplorer(); });
+    tb.addEventListener('click', () => {
+      activeFile = fname;
+      activeIdeMode = 'primary';
+      document.getElementById('ide-find').value = '';
+      renderTaskExplorer();
+    });
     tabsEl.appendChild(tb);
   });
 
@@ -449,22 +783,75 @@ function renderTaskExplorer() {
     statsEl.innerHTML = `<span>${lang.toUpperCase()}</span><span>${lines.length} lines · ${content.length} B</span>`;
   }
 
-  const box = document.getElementById('explorer-code-box');
+  // Adaptive mode toggle (Diff Split or Markdown Preview)
+  const modeWrap = document.getElementById('ide-mode-toggle');
+  const btnA = document.getElementById('btn-ide-mode-a');
+  const btnB = document.getElementById('btn-ide-mode-b');
   if (lang === 'diff') {
-    box.innerHTML = lines.map((line, i) => {
-      const ln = `<span class="ln">${i + 1}</span>`;
-      if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('@@')) {
-        return `<span class="diff-line diff-hdr">${ln}${escHtml(line)}</span>`;
-      }
-      if (line.startsWith('+')) return `<span class="diff-line diff-add">${ln}${escHtml(line)}</span>`;
-      if (line.startsWith('-')) return `<span class="diff-line diff-del">${ln}${escHtml(line)}</span>`;
-      return `<span class="diff-line">${ln}${escHtml(line)}</span>`;
-    }).join('');
+    modeWrap.hidden = false;
+    btnA.textContent = 'Unified';
+    btnB.textContent = 'Side-by-Side';
+  } else if (lang === 'markdown') {
+    modeWrap.hidden = false;
+    btnA.textContent = 'Source';
+    btnB.textContent = 'Rendered';
   } else {
-    box.innerHTML = lines.map((line, i) =>
-      `<span class="code-line"><span class="ln">${i + 1}</span>${highlightLine(line, lang)}</span>`
-    ).join('');
+    modeWrap.hidden = true;
+    activeIdeMode = 'primary';
   }
+
+  const renderCodeBody = () => {
+    btnA.classList.toggle('active', activeIdeMode === 'primary');
+    btnB.classList.toggle('active', activeIdeMode === 'secondary');
+    const q = (document.getElementById('ide-find').value || '').trim();
+    const box = document.getElementById('explorer-code-box');
+    box.classList.toggle('wrap-on', ideWrap);
+    box.classList.toggle('md-preview', lang === 'markdown' && activeIdeMode === 'secondary');
+
+    let rawHtml = '';
+    if (lang === 'markdown' && activeIdeMode === 'secondary') {
+      rawHtml = renderMarkdown(content);
+    } else if (lang === 'diff' && activeIdeMode === 'secondary') {
+      rawHtml = renderSplitDiff(content);
+    } else if (lang === 'diff') {
+      rawHtml = lines.map((line, i) => {
+        const ln = `<span class="ln">${i + 1}</span>`;
+        if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('@@')) {
+          return `<span class="diff-line diff-hdr">${ln}${escHtml(line)}</span>`;
+        }
+        if (line.startsWith('+')) return `<span class="diff-line diff-add">${ln}${escHtml(line)}</span>`;
+        if (line.startsWith('-')) return `<span class="diff-line diff-del">${ln}${escHtml(line)}</span>`;
+        return `<span class="diff-line">${ln}${escHtml(line)}</span>`;
+      }).join('');
+    } else {
+      rawHtml = lines.map((line, i) =>
+        `<span class="code-line"><span class="ln">${i + 1}</span>${highlightLine(line, lang)}</span>`
+      ).join('');
+    }
+
+    if (q) {
+      const res = highlightSearchInHtml(rawHtml, q);
+      box.innerHTML = res.html;
+      document.getElementById('ide-find-count').textContent = `${res.count} hit${res.count === 1 ? '' : 's'}`;
+    } else {
+      box.innerHTML = rawHtml;
+      document.getElementById('ide-find-count').textContent = '';
+    }
+  };
+
+  btnA.onclick = () => { activeIdeMode = 'primary'; renderCodeBody(); };
+  btnB.onclick = () => { activeIdeMode = 'secondary'; renderCodeBody(); };
+  document.getElementById('ide-find').oninput = renderCodeBody;
+  const wrapBtn = document.getElementById('btn-ide-wrap');
+  wrapBtn.classList.toggle('active', ideWrap);
+  wrapBtn.setAttribute('aria-pressed', String(ideWrap));
+  wrapBtn.onclick = () => {
+    ideWrap = !ideWrap;
+    wrapBtn.classList.toggle('active', ideWrap);
+    wrapBtn.setAttribute('aria-pressed', String(ideWrap));
+    renderCodeBody();
+  };
+  renderCodeBody();
 
   document.getElementById('btn-copy-file').onclick = async () => {
     try { await navigator.clipboard?.writeText(content); } catch {}
@@ -476,10 +863,23 @@ function renderTaskExplorer() {
 
   if (document.getElementById('view-tasks').classList.contains('active')) {
     updateBreadcrumb('tasks');
+    syncHash('tasks');
   }
 }
 
-/* ==================== VIEW 3: HARBOR TRIAL LOGS ==================== */
+/* ==================== VIEW 3: HARBOR TRIALS (SINGLE + COMPARE) ==================== */
+function formatLogLines(rawLog) {
+  return rawLog.split('\n').map((line, idx) => {
+    const e = escHtml(line);
+    const ln = `<span class="ln">${idx + 1}</span>`;
+    if (line.startsWith('FAILED ') || line.includes('E   ')) return `<span class="code-line">${ln}<span class="log-fail">${e}</span></span>`;
+    if (line.startsWith('PASSED ')) return `<span class="code-line">${ln}<span class="log-pass">${e}</span></span>`;
+    if (line.startsWith('SKIPPED ')) return `<span class="code-line">${ln}<span class="log-skip">${e}</span></span>`;
+    if (line.startsWith('===') && (line.includes('passed') || line.includes('failed'))) return `<span class="code-line">${ln}<span class="log-sum">${e}</span></span>`;
+    return `<span class="code-line">${ln}${e}</span>`;
+  }).join('');
+}
+
 function renderLogViewer() {
   const tBtns = document.getElementById('log-task-buttons');
   tBtns.innerHTML = '';
@@ -491,12 +891,25 @@ function renderLogViewer() {
     tBtns.appendChild(b);
   });
 
+  document.querySelectorAll('#log-view-toggle .seg-toggle-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.lmode === logViewMode);
+    b.onclick = () => { logViewMode = b.dataset.lmode; renderLogViewer(); };
+  });
+
+  const isCmp = logViewMode === 'compare';
+  document.getElementById('log-single-panel').hidden = isCmp;
+  document.getElementById('log-compare-panel').hidden = !isCmp;
+  document.getElementById('log-run-buttons').hidden = isCmp;
+  document.getElementById('log-compare-controls').hidden = !isCmp;
+
   document.querySelectorAll('#log-run-buttons .btn').forEach(b => {
     b.classList.toggle('active', b.dataset.run === logRunKey);
     b.onclick = () => { logRunKey = b.dataset.run; renderLogViewer(); };
   });
 
   const task = DATA.tasks[logTaskId];
+
+  // Always keep Single panel updated so DOM queries are always fresh
   const runMeta = task[logRunKey] || task.final_oracle;
   const rawLog = task.logs[logRunKey] || '';
   const checksumMatch = task.final_nop.task_checksum === task.final_oracle.task_checksum;
@@ -527,7 +940,6 @@ function renderLogViewer() {
     </div>
   `;
 
-  // Visual Trial Pass/Fail/Skip Breakdown Bar
   const nPassed = (runMeta.feature_tests_passed || 0) + (runMeta.regression_tests_passed || 0);
   const nFailed = (runMeta.feature_tests_failed || 0) + (runMeta.regression_tests_failed || 0);
   const nSkipped = runMeta.regression_tests_skipped || 0;
@@ -553,14 +965,11 @@ function renderLogViewer() {
   document.getElementById('log-chrome-path').textContent = `${logTaskId} · ${runMeta.trial_name}/verifier/test-stdout.txt`;
 
   const sel = document.getElementById('log-filter-status');
-  const syncChips = () => {
+  let filteredPlain = rawLog;
+  const applyLogFilter = () => {
     document.querySelectorAll('#log-quick-chips .filter-chip').forEach(c => {
       c.classList.toggle('active', c.dataset.status === sel.value);
     });
-  };
-
-  const applyLogFilter = () => {
-    syncChips();
     const status = sel.value;
     const q = document.getElementById('log-search').value.trim().toLowerCase();
     const allLines = rawLog.split('\n');
@@ -570,6 +979,7 @@ function renderLogViewer() {
       if (q && !line.toLowerCase().includes(q)) return;
       indexed.push({ line, num: idx + 1 });
     });
+    filteredPlain = indexed.map(x => x.line).join('\n');
     document.getElementById('log-line-count').textContent = `Showing ${indexed.length} of ${allLines.length} lines`;
     const out = document.getElementById('log-output-box');
     if (!indexed.length) {
@@ -579,10 +989,10 @@ function renderLogViewer() {
     out.innerHTML = indexed.map(({ line, num }) => {
       const e = escHtml(line);
       const ln = `<span class="ln">${num}</span>`;
-      if (line.startsWith('FAILED ') || line.includes('E   ')) return `<span class="code-line"><span class="ln">${num}</span><span class="log-fail">${e}</span></span>`;
-      if (line.startsWith('PASSED ')) return `<span class="code-line"><span class="ln">${num}</span><span class="log-pass">${e}</span></span>`;
-      if (line.startsWith('SKIPPED ')) return `<span class="code-line"><span class="ln">${num}</span><span class="log-skip">${e}</span></span>`;
-      if (line.startsWith('===') && (line.includes('passed') || line.includes('failed'))) return `<span class="code-line"><span class="ln">${num}</span><span class="log-sum">${e}</span></span>`;
+      if (line.startsWith('FAILED ') || line.includes('E   ')) return `<span class="code-line">${ln}<span class="log-fail">${e}</span></span>`;
+      if (line.startsWith('PASSED ')) return `<span class="code-line">${ln}<span class="log-pass">${e}</span></span>`;
+      if (line.startsWith('SKIPPED ')) return `<span class="code-line">${ln}<span class="log-skip">${e}</span></span>`;
+      if (line.startsWith('===') && (line.includes('passed') || line.includes('failed'))) return `<span class="code-line">${ln}<span class="log-sum">${e}</span></span>`;
       return `<span class="code-line">${ln}${e}</span>`;
     }).join('');
   };
@@ -590,15 +1000,60 @@ function renderLogViewer() {
   sel.onchange = applyLogFilter;
   document.getElementById('log-search').oninput = applyLogFilter;
   document.querySelectorAll('#log-quick-chips .filter-chip').forEach(chip => {
-    chip.onclick = () => {
-      sel.value = chip.dataset.status;
-      applyLogFilter();
-    };
+    chip.onclick = () => { sel.value = chip.dataset.status; applyLogFilter(); };
   });
+  document.getElementById('btn-copy-log').onclick = async () => {
+    try { await navigator.clipboard?.writeText(filteredPlain); } catch {}
+    showToast(`Copied ${logTaskId} ${logRunKey} log`);
+  };
+  document.getElementById('btn-dl-log').onclick = () => {
+    downloadTextFile(`${logTaskId}_${logRunKey}_verifier.txt`, rawLog);
+  };
   applyLogFilter();
+
+  // Compare panel rendering
+  const renderCompare = () => {
+    const pair = document.getElementById('log-compare-pair').value;
+    const leftKey = pair === 'initial_vs_oracle' ? 'initial_oracle' : 'final_nop';
+    const rightKey = 'final_oracle';
+    const L = task[leftKey];
+    const R = task[rightKey];
+    const sameHash = L.task_checksum === R.task_checksum;
+    const f2pDelta = (R.feature_tests_passed || 0) - (L.feature_tests_passed || 0);
+
+    document.getElementById('log-delta-strip').innerHTML = `
+      <div class="ledger-cell">
+        <div class="ledger-label">Reward Flip</div>
+        <div class="ledger-val pass" style="font-size:17px;">${L.reward.toFixed(1)} &rarr; ${R.reward.toFixed(1)}</div>
+        <div class="ledger-sub">${leftKey === 'final_nop' ? 'Baseline vs Oracle' : 'Pre-CORR-2 vs Post-CORR-2'}</div>
+      </div>
+      <div class="ledger-cell">
+        <div class="ledger-label">Feature Tests (F2P)</div>
+        <div class="ledger-val pass" style="font-size:17px;">+${f2pDelta} Fixed</div>
+        <div class="ledger-sub">${L.feature_tests_passed || 0} pass &rarr; ${R.feature_tests_passed || 0} pass</div>
+      </div>
+      <div class="ledger-cell">
+        <div class="ledger-label">Regression Delta (P2P)</div>
+        <div class="ledger-val" style="font-size:17px;">0 Broken</div>
+        <div class="ledger-sub">${L.regression_tests_passed || 0} &rarr; ${R.regression_tests_passed || 0} passed</div>
+      </div>
+      <div class="ledger-cell">
+        <div class="ledger-label">Task SHA-256</div>
+        <div style="margin-top:6px;"><span class="tag ${sameHash ? 'pass' : 'warn'}">${sameHash ? 'IDENTICAL HASH' : 'UPDATED (CORR-2)'}</span></div>
+        <div class="ledger-sub">${R.task_checksum.slice(0, 14)}...</div>
+      </div>
+    `;
+    document.getElementById('cmp-left-head').innerHTML = `<span class="mono">${leftKey === 'final_nop' ? 'Final NOP' : 'Pre-CORR-2 Oracle'} · ${escHtml(L.trial_name)}</span><span class="tag ${leftKey === 'final_nop' ? 'warn' : 'fail'}">${L.reward.toFixed(1)}</span>`;
+    document.getElementById('cmp-right-head').innerHTML = `<span class="mono">Final Oracle · ${escHtml(R.trial_name)}</span><span class="tag pass">${R.reward.toFixed(1)}</span>`;
+    document.getElementById('cmp-left-log').innerHTML = formatLogLines(task.logs[leftKey] || '');
+    document.getElementById('cmp-right-log').innerHTML = formatLogLines(task.logs[rightKey] || '');
+  };
+  document.getElementById('log-compare-pair').onchange = renderCompare;
+  renderCompare();
 
   if (document.getElementById('view-logs').classList.contains('active')) {
     updateBreadcrumb('logs');
+    syncHash('logs');
   }
 }
 
@@ -606,29 +1061,174 @@ function renderLogViewer() {
 function renderAstAndCandidates() {
   const ra = DATA.repository_analysis;
   const cands = DATA.feature_candidates || [];
+  const mods = ra.modules || [];
   const selectedTitles = new Set(Object.values(DATA.tasks).map(t => t.title.toLowerCase()));
   const targetedMods = new Set(Object.values(DATA.tasks).flatMap(t => t.patch_meta.modified_files || []));
 
-  // Module Footprint Bar Chart (Top 8 by LOC)
-  const mods = ra.modules || [];
+  // Build global symbol index across all 17 AST modules for Baseline Absence Verifier
+  const symbolIndex = [];
+  mods.forEach(m => {
+    (m.classes || []).forEach(c => {
+      symbolIndex.push({ name: c.name, kind: 'class', mod: m.relative_path, lineno: c.lineno });
+      (c.methods || []).forEach(mt => {
+        symbolIndex.push({ name: mt.name, full: `${c.name}.${mt.name}`, kind: 'method', mod: m.relative_path, lineno: mt.lineno });
+      });
+    });
+    (m.functions || []).forEach(f => {
+      symbolIndex.push({ name: f.name, kind: 'function', mod: m.relative_path, lineno: f.lineno });
+    });
+  });
+
+  const renderAstInspector = () => {
+    const mod = mods.find(m => m.relative_path === activeAstMod) || mods[0];
+    if (!mod) return;
+    document.querySelectorAll('#ast-module-chart .ast-bar-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.astMod === mod.relative_path);
+    });
+
+    const relatedTasks = Object.values(DATA.tasks).filter(t => (t.patch_meta.modified_files || []).includes(mod.relative_path));
+    document.getElementById('ast-insp-title').textContent = `AST Symbol Inspector — ${mod.relative_path}`;
+    document.getElementById('ast-insp-meta').textContent =
+      `${mod.line_count} lines · ${(mod.classes || []).length} classes · ${(mod.functions || []).length} top-level functions` +
+      (relatedTasks.length ? ` · Modified by ${relatedTasks.map(t => t.task_id).join(', ')}` : ' · Baseline unmodified module');
+
+    const taskBtn = document.getElementById('btn-ast-open-task');
+    if (relatedTasks.length) {
+      taskBtn.hidden = false;
+      taskBtn.textContent = `Inspect ${relatedTasks[0].task_id} Patch →`;
+      taskBtn.onclick = () => {
+        activeTaskId = relatedTasks[0].task_id;
+        activeFile = 'solution/solution.patch';
+        renderTaskExplorer();
+        switchView('tasks');
+      };
+    } else {
+      taskBtn.hidden = true;
+    }
+
+    const q = (document.getElementById('ast-insp-search').value || '').trim().toLowerCase();
+    const classes = (mod.classes || []).filter(c => !q || c.name.toLowerCase().includes(q) || (c.methods || []).some(mt => mt.name.toLowerCase().includes(q)));
+    const funcs = (mod.functions || []).filter(f => !q || f.name.toLowerCase().includes(q));
+
+    document.getElementById('ast-insp-body').innerHTML = `
+      <div class="ast-sym-col">
+        <div class="ast-sym-col-head"><span>Classes &amp; Methods</span><span class="mono">${classes.length}</span></div>
+        <div class="ast-sym-list">
+          ${classes.map(c => `
+            <div class="ast-sym-card">
+              <div class="ast-sym-head">
+                <span>class ${escHtml(c.name)}${(c.bases || []).length ? `(${escHtml(c.bases.join(', '))})` : ''}</span>
+                <span style="color:var(--ink-muted);font-size:11px;">L${c.lineno}</span>
+              </div>
+              <div class="ast-sym-methods">
+                ${(c.methods || []).slice(0, 12).map(mt => `<span class="ast-meth-pill">${escHtml(mt.name)}()</span>`).join('')}
+                ${(c.methods || []).length > 12 ? `<span class="ast-meth-pill">+${c.methods.length - 12} more</span>` : ''}
+              </div>
+            </div>
+          `).join('') || '<div style="font-size:12.5px;color:var(--ink-muted);">No matching classes in this module.</div>'}
+        </div>
+      </div>
+
+      <div class="ast-sym-col">
+        <div class="ast-sym-col-head"><span>Top-Level Functions</span><span class="mono">${funcs.length}</span></div>
+        <div class="ast-sym-list">
+          ${funcs.map(f => `
+            <div class="ast-sym-card">
+              <div class="ast-sym-head">
+                <span>def ${escHtml(f.name)}(${escHtml((f.args || []).slice(0, 4).join(', '))}${(f.args || []).length > 4 ? ', ...' : ''})</span>
+                <span style="color:var(--ink-muted);font-size:11px;">L${f.lineno}</span>
+              </div>
+            </div>
+          `).join('') || '<div style="font-size:12.5px;color:var(--ink-muted);">No matching top-level functions in this module.</div>'}
+        </div>
+      </div>
+    `;
+
+    if (document.getElementById('view-ast').classList.contains('active')) {
+      updateBreadcrumb('ast');
+    }
+  };
+  document.getElementById('ast-insp-search').oninput = renderAstInspector;
+
+  // Top 8 Module Footprint Bar Chart (Clickable!)
   const topMods = [...mods].sort((a, b) => b.line_count - a.line_count).slice(0, 8);
   const maxLoc = Math.max(...topMods.map(m => m.line_count), 1);
-  document.getElementById('ast-module-chart').innerHTML = `<div class="ast-bars">${topMods.map(m => {
+  const chartEl = document.getElementById('ast-module-chart');
+  chartEl.innerHTML = `<div class="ast-bars">${topMods.map(m => {
     const pct = Math.max(4, Math.round((m.line_count / maxLoc) * 100));
     const isTgt = targetedMods.has(m.relative_path);
     return `
-      <div class="ast-bar-row">
-        <code class="mono" style="${isTgt ? 'border-color:var(--accent-border);background:var(--accent-tint);color:var(--accent-ink);' : ''}">${escHtml(m.relative_path.replace('src/click/', ''))}</code>
-        <div class="ast-bar-track"><div class="ast-bar-fill ${isTgt ? 'targeted' : ''}" style="width:${pct}%;"></div></div>
-        <span class="mono" style="font-size:11.5px;color:var(--ink-muted);text-align:right;">${m.line_count} LOC · ${(m.classes || []).length}C/${(m.functions || []).length}F</span>
-      </div>
+      <button type="button" class="ast-bar-btn ${m.relative_path === activeAstMod ? 'active' : ''}" data-ast-mod="${escHtml(m.relative_path)}">
+        <div class="ast-bar-row">
+          <code class="mono" style="${isTgt ? 'border-color:var(--accent-border);background:var(--accent-tint);color:var(--accent-ink);' : ''}">${escHtml(m.relative_path.replace('src/click/', ''))}</code>
+          <div class="ast-bar-track"><div class="ast-bar-fill ${isTgt ? 'targeted' : ''}" style="width:${pct}%;"></div></div>
+          <span class="mono" style="font-size:11.5px;color:var(--ink-muted);text-align:right;">${m.line_count} LOC · ${(m.classes || []).length}C/${(m.functions || []).length}F</span>
+        </div>
+      </button>
     `;
   }).join('')}</div>`;
+  chartEl.querySelectorAll('.ast-bar-btn').forEach(btn => {
+    btn.onclick = () => { activeAstMod = btn.dataset.astMod; renderAstInspector(); };
+  });
 
+  // Live Baseline Symbol Absence Verifier
+  const runSymbolCheck = () => {
+    const raw = (document.getElementById('ast-symbol-input').value || '').trim();
+    const box = document.getElementById('ast-symbol-result');
+    if (!raw) {
+      box.className = 'symbol-result-box';
+      box.innerHTML = '<span style="color:var(--ink-muted);">Enter a Python symbol name to verify against the 17-module Click cf19179 AST.</span>';
+      return;
+    }
+    const q = raw.toLowerCase();
+    const matches = symbolIndex.filter(s => s.name.toLowerCase() === q || (s.full && s.full.toLowerCase() === q));
+    if (!matches.length) {
+      box.className = 'symbol-result-box absent';
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="color:var(--pass);">ABSENT AT BASELINE (cf19179)</strong>
+          <span class="tag pass">Safe Novel Symbol</span>
+        </div>
+        <div style="margin-top:6px;color:var(--ink-secondary);font-size:12.5px;">
+          <code class="mono">${escHtml(raw)}</code> does not exist as any class, method, or function across all 17 parsed Click modules — valid for fail-to-pass task generation.
+        </div>
+      `;
+    } else {
+      box.className = 'symbol-result-box exists';
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="color:var(--warn);">EXISTS IN BASELINE (${matches.length} match${matches.length === 1 ? '' : 'es'})</strong>
+          <span class="tag warn">Already Implemented</span>
+        </div>
+        <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">
+          ${matches.slice(0, 6).map(m => `
+            <button type="button" class="mini-chip" data-jump-mod="${escHtml(m.mod)}">${escHtml(m.kind)} ${escHtml(m.full || m.name)} @ ${escHtml(m.mod.replace('src/click/', ''))}:L${m.lineno}</button>
+          `).join('')}
+        </div>
+      `;
+      box.querySelectorAll('[data-jump-mod]').forEach(b => {
+        b.onclick = () => {
+          activeAstMod = b.dataset.jumpMod;
+          renderAstInspector();
+          document.getElementById('ast-inspector-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        };
+      });
+    }
+  };
+  document.getElementById('ast-symbol-input').oninput = runSymbolCheck;
+  document.querySelectorAll('[data-sym-ex]').forEach(btn => {
+    btn.onclick = () => {
+      document.getElementById('ast-symbol-input').value = btn.dataset.symEx;
+      runSymbolCheck();
+    };
+  });
+  runSymbolCheck();
+  renderAstInspector();
+
+  // Candidates Table
   const isPackaged = (c) => [...selectedTitles].some(st =>
     st.includes(c.title.toLowerCase().slice(0, 22)) || c.title.toLowerCase().includes(st.slice(0, 22))
   );
-
   const renderCands = () => {
     const q = document.getElementById('cand-search').value.trim().toLowerCase();
     const filtered = cands.filter(c => {
@@ -652,7 +1252,6 @@ function renderAstAndCandidates() {
       `;
     }).join('') || '<tr><td colspan="4" style="color:var(--ink-muted);">No matching candidates.</td></tr>';
   };
-
   document.querySelectorAll('#cand-status-chips .filter-chip').forEach(btn => {
     btn.onclick = () => {
       candStatusFilter = btn.dataset.cstatus;
@@ -663,16 +1262,18 @@ function renderAstAndCandidates() {
   document.getElementById('cand-search').oninput = renderCands;
   renderCands();
 
+  // Modules Table (Clickable rows -> AST Inspector!)
   document.getElementById('mod-count').textContent = mods.length;
   const maxModLoc = Math.max(...mods.map(m => m.line_count || 0), 1);
   const renderMods = () => {
     const q = document.getElementById('mod-search').value.trim().toLowerCase();
-    document.getElementById('modules-tbody').innerHTML = mods
+    const tbody = document.getElementById('modules-tbody');
+    tbody.innerHTML = mods
       .filter(m => !q || m.relative_path.toLowerCase().includes(q))
       .map(m => {
         const w = Math.max(4, Math.round((m.line_count / maxModLoc) * 100));
         return `
-          <tr>
+          <tr class="clickable" data-mod-row="${escHtml(m.relative_path)}">
             <td><code class="mono">${escHtml(m.relative_path)}</code></td>
             <td><span class="loc-cell"><span>${m.line_count}</span><span class="loc-mini"><i style="width:${w}%"></i></span></span></td>
             <td>${(m.classes || []).length}</td>
@@ -680,6 +1281,13 @@ function renderAstAndCandidates() {
           </tr>
         `;
       }).join('');
+    tbody.querySelectorAll('[data-mod-row]').forEach(tr => {
+      tr.onclick = () => {
+        activeAstMod = tr.dataset.modRow;
+        renderAstInspector();
+        document.getElementById('ast-inspector-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      };
+    });
   };
   document.getElementById('mod-search').oninput = renderMods;
   renderMods();
@@ -702,7 +1310,7 @@ function renderAstAndCandidates() {
   renderTfs();
 }
 
-/* ==================== VIEW 5: INTERACTIVE SANDBOX ==================== */
+/* ==================== VIEW 5: INTERACTIVE SANDBOX (ALL 5 TASKS) ==================== */
 function initPlayground() {
   document.querySelectorAll('.pg-tab').forEach(b => {
     b.onclick = () => {
@@ -750,15 +1358,21 @@ function initPlayground() {
     `).join('');
   };
 
-  qcIn.value = DATA.tasks.task_001.files['instruction.md'];
+  qcIn.value = DATA.tasks[activeQcPreset].files['instruction.md'];
   qcIn.oninput = runQC;
   document.querySelectorAll('[data-preset]').forEach(b => {
     b.onclick = () => {
+      activeQcPreset = b.dataset.preset;
       document.querySelectorAll('[data-preset]').forEach(x => x.classList.toggle('active', x === b));
-      qcIn.value = DATA.tasks[b.dataset.preset].files['instruction.md'];
+      qcIn.value = DATA.tasks[activeQcPreset].files['instruction.md'];
       runQC();
     };
   });
+  document.getElementById('btn-qc-reset').onclick = () => {
+    qcIn.value = DATA.tasks[activeQcPreset].files['instruction.md'];
+    runQC();
+    showToast(`Restored clean ${activeQcPreset} specification`);
+  };
   document.getElementById('btn-inject-spoiler').onclick = () => {
     qcIn.value += '\n\n## Hidden Hint\nRun solve.sh to apply solution.patch and satisfy tests/test_feature.py.\n';
     runQC();
@@ -826,22 +1440,20 @@ function initPlayground() {
       `;
     }).join('');
   };
-
   document.getElementById('sim-choices').oninput = runFuzzy;
   document.getElementById('sim-input').oninput = runFuzzy;
   document.querySelectorAll('[data-fuzzy-ex]').forEach(btn => {
-    btn.onclick = () => {
-      document.getElementById('sim-input').value = btn.dataset.fuzzyEx;
-      runFuzzy();
-    };
+    btn.onclick = () => { document.getElementById('sim-input').value = btn.dataset.fuzzyEx; runFuzzy(); };
   });
   runFuzzy();
 
-  // 2B. Task 005 ETA Smoothing Simulator + Live SVG Sparkline
+  // 2B. Task 005 ETA Smoothing Simulator + Workload Profiles + Live SVG Sparkline
   const runEta = () => {
     const alpha = parseFloat(document.getElementById('eta-slider').value);
     document.getElementById('eta-val-lbl').textContent = alpha.toFixed(2);
-    const rawSteps = [1.0, 1.2, 4.5, 1.1, 0.9, 1.0];
+    const prof = ETA_PROFILES[activeEtaProfile] || ETA_PROFILES.spike;
+    document.getElementById('eta-spark-title').textContent = prof.title;
+    const rawSteps = prof.raw;
     const smoothed = [];
     rawSteps.forEach(s => {
       if (!smoothed.length || alpha === 0) smoothed.push(s);
@@ -859,7 +1471,6 @@ function initPlayground() {
       `Raw step times:      [${rawSteps.map(x => x.toFixed(1)).join(', ')}]\n` +
       `Smoothed (a=${alpha.toFixed(2)}):   [${smoothed.map(x => x.toFixed(2)).join(', ')}]`;
 
-    // Render live SVG curve
     const W = 380, H = 92, padX = 22, padY = 12;
     const maxY = 5.0;
     const xAt = (i) => padX + (i / (rawSteps.length - 1)) * (W - padX * 2);
@@ -879,9 +1490,127 @@ function initPlayground() {
   };
   document.getElementById('eta-slider').oninput = runEta;
   document.getElementById('eta-tpl').oninput = runEta;
+  document.querySelectorAll('#eta-profile-chips .mini-chip').forEach(btn => {
+    btn.onclick = () => {
+      activeEtaProfile = btn.dataset.etaProf;
+      document.querySelectorAll('#eta-profile-chips .mini-chip').forEach(x => x.classList.toggle('active', x === btn));
+      runEta();
+    };
+  });
   runEta();
 
-  // 2C. Task 001 VirtualFileSystem Sandbox + Live Directory Tree
+  // 2C. Task 003 Prompt Predicate Retries Simulator (NEW!)
+  const runPredicateSim = () => {
+    const rule = document.getElementById('pred-rule').value;
+    const retryMsg = document.getElementById('pred-msg').value.trim() || 'Invalid input, please try again.';
+    const attempts = document.getElementById('pred-inputs').value.split(',').map(s => s.trim()).filter(Boolean);
+    const trace = [];
+    let accepted = null;
+
+    for (let i = 0; i < attempts.length; i++) {
+      const raw = attempts[i];
+      trace.push(`Attempt #${i + 1} | Value: ${escHtml(raw)}`);
+      if (rule === 'even') {
+        if (!/^-?\d+$/.test(raw)) {
+          trace.push(`  <span class="log-fail">Error: '${escHtml(raw)}' is not a valid integer.</span> (type conversion failed)`);
+          continue;
+        }
+        const n = parseInt(raw, 10);
+        if (n % 2 !== 0) {
+          trace.push(`  <span class="log-skip">Retry: ${escHtml(retryMsg)}</span> (predicate(${n}) -> False)`);
+          continue;
+        }
+        accepted = n;
+        trace.push(`  <span class="log-pass">predicate(${n}) -> True · Returned: ${n}</span>`);
+        break;
+      } else {
+        const ok = rule === 'semver' ? raw.startsWith('v') : (rule === 'email' ? raw.includes('@') : raw.length >= 5);
+        if (!ok) {
+          trace.push(`  <span class="log-skip">Retry: ${escHtml(retryMsg)}</span> (predicate("${escHtml(raw)}") -> False)`);
+          continue;
+        }
+        accepted = raw;
+        trace.push(`  <span class="log-pass">predicate("${escHtml(raw)}") -> True · Returned: "${escHtml(raw)}"</span>`);
+        break;
+      }
+    }
+    if (accepted === null) {
+      trace.push(`<span class="log-fail">click.Abort: Input stream exhausted before predicate returned True.</span>`);
+    }
+    document.getElementById('sim-pred-out').innerHTML = trace.join('\n');
+  };
+  document.getElementById('pred-rule').onchange = runPredicateSim;
+  document.getElementById('pred-msg').oninput = runPredicateSim;
+  document.getElementById('pred-inputs').oninput = runPredicateSim;
+  document.querySelectorAll('[data-pred-ex]').forEach(btn => {
+    btn.onclick = () => {
+      document.getElementById('pred-rule').value = btn.dataset.predRule;
+      document.getElementById('pred-msg').value = btn.dataset.predMsg;
+      document.getElementById('pred-inputs').value = btn.dataset.predEx;
+      runPredicateSim();
+    };
+  });
+  runPredicateSim();
+
+  // 2D. Task 004 Stream Lifecycle Hooks & Auto-Cleanup Simulator (NEW!)
+  let streamOpen = false;
+  let streamBytes = 0;
+  let streamEvents = ['[ready] Configure hooks above and click "1. Open Stream".'];
+
+  const renderStreamOut = () => {
+    document.getElementById('sim-stream-out').innerHTML = streamEvents.join('\n');
+  };
+  const runTeardown = (fromError) => {
+    const useOnClose = document.getElementById('hook-onclose').checked;
+    const useCtx = document.getElementById('hook-ctx').checked;
+    const throwCleanup = document.getElementById('hook-throw').checked;
+    if (!streamOpen) {
+      streamEvents.push(`<span class="log-skip">[noop] Stream is not open — open stream first.</span>`);
+      return renderStreamOut();
+    }
+    streamOpen = false;
+    streamEvents.push(fromError
+      ? `<span class="log-fail">[error] RuntimeError inside command body — entering finally/teardown!</span>`
+      : `[close] stream.close() invoked after ${streamBytes} B written`);
+    if (useOnClose) {
+      streamEvents.push(`<span class="log-pass">  ↳ open_file(on_close): flushed buffer &amp; released file handle</span>`);
+    }
+    if (useCtx) {
+      if (throwCleanup) {
+        streamEvents.push(`<span class="log-fail">  ↳ ctx cleanup #1 raised ValueError (isolated; remaining handlers still run)</span>`);
+        streamEvents.push(`<span class="log-pass">  ↳ ctx cleanup #2: temp lock removed &amp; stream audit logged</span>`);
+      } else {
+        streamEvents.push(`<span class="log-pass">  ↳ ctx.register_stream_cleanup(): all Context teardown callbacks completed</span>`);
+      }
+    }
+    renderStreamOut();
+  };
+  document.getElementById('btn-stream-open').onclick = () => {
+    streamOpen = true;
+    streamBytes = 0;
+    streamEvents = [`<span class="log-pass">[open] click.open_file("report.log", "w", on_close=...) opened inside Context</span>`];
+    renderStreamOut();
+  };
+  document.getElementById('btn-stream-write').onclick = () => {
+    if (!streamOpen) {
+      streamEvents.push(`<span class="log-fail">[error] ValueError: I/O operation on closed file (click Open Stream first)</span>`);
+    } else {
+      streamBytes += 64;
+      streamEvents.push(`[write] wrote 64 B chunk (buffered total: ${streamBytes} B)`);
+    }
+    renderStreamOut();
+  };
+  document.getElementById('btn-stream-err').onclick = () => runTeardown(true);
+  document.getElementById('btn-stream-close').onclick = () => runTeardown(false);
+  document.getElementById('btn-stream-reset').onclick = () => {
+    streamOpen = false;
+    streamBytes = 0;
+    streamEvents = ['[ready] Lifecycle trace cleared. Click "1. Open Stream" to begin.'];
+    renderStreamOut();
+  };
+  renderStreamOut();
+
+  // 2E. Task 001 VirtualFileSystem Sandbox + Clickable File Tree
   let vfs = { '': null, 'config.ini': '[settings]\ndebug=true' };
   const renderVfsTree = () => {
     const keys = Object.keys(vfs).filter(k => k !== '').sort();
@@ -893,12 +1622,21 @@ function initPlayground() {
     tree.innerHTML = keys.map(k => {
       const isDir = vfs[k] === null;
       return `
-        <div class="vfs-entry">
-          <span>${isDir ? '▸ ' + escHtml(k) + '/' : '· ' + escHtml(k)}</span>
-          <span class="vfs-entry-meta">${isDir ? 'dir' : vfs[k].length + ' B'}</span>
-        </div>
+        <button type="button" class="vfs-entry-btn" data-vfs-pick="${escHtml(k)}">
+          <div class="vfs-entry">
+            <span>${isDir ? '▸ ' + escHtml(k) + '/' : '· ' + escHtml(k)}</span>
+            <span class="vfs-entry-meta">${isDir ? 'dir' : vfs[k].length + ' B'}</span>
+          </div>
+        </button>
       `;
     }).join('');
+    tree.querySelectorAll('[data-vfs-pick]').forEach(btn => {
+      btn.onclick = () => {
+        const k = btn.dataset.vfsPick;
+        document.getElementById('vfs-cmd').value = vfs[k] === null ? `ls ${k}` : `read ${k}`;
+        document.getElementById('btn-vfs-run').click();
+      };
+    });
   };
   const logVfs = (msg, ok = true) => {
     const el = document.getElementById('vfs-out');
@@ -950,7 +1688,7 @@ function initPlayground() {
   };
   logVfs('VirtualFileSystem initialized in memory. Run mkdir, write, read, ls, or rm.');
 
-  // 3. Harbor Config Preview (Syntax Highlighted)
+  // 3. Harbor Config Preview (Syntax Highlighted + Downloadable)
   const renderGen = () => {
     const id = document.getElementById('gen-id').value.trim() || 'task_006';
     const title = document.getElementById('gen-title').value.trim() || 'New Click Feature';
@@ -1015,6 +1753,8 @@ fi`;
     };
     wireCopy('btn-copy-toml', toml, 'task.toml');
     wireCopy('btn-copy-testsh', testsh, 'tests/test.sh');
+    document.getElementById('btn-dl-toml').onclick = () => downloadTextFile(`${id}_task.toml`, toml);
+    document.getElementById('btn-dl-testsh').onclick = () => downloadTextFile(`${id}_test.sh`, testsh);
   };
   ['gen-id', 'gen-title', 'gen-reg'].forEach(i => document.getElementById(i).oninput = renderGen);
   renderGen();
@@ -1046,19 +1786,25 @@ function initCommandPalette() {
         title: `${t.task_id} · Final Oracle (1.0) Verifier Log`,
         sub: 'Harbor Trial',
         search: `${t.task_id} oracle log verifier 1.0`,
-        run: () => { logTaskId = t.task_id; logRunKey = 'final_oracle'; renderLogViewer(); switchView('logs'); },
+        run: () => { logTaskId = t.task_id; logRunKey = 'final_oracle'; logViewMode = 'single'; renderLogViewer(); switchView('logs'); },
       },
       {
-        title: `${t.task_id} · Final NOP (0.0) Baseline Log`,
-        sub: 'Harbor Trial',
-        search: `${t.task_id} nop log baseline 0.0`,
-        run: () => { logTaskId = t.task_id; logRunKey = 'final_nop'; renderLogViewer(); switchView('logs'); },
+        title: `${t.task_id} · Side-by-Side NOP vs Oracle Compare`,
+        sub: 'Trial Compare',
+        search: `${t.task_id} compare nop oracle diff`,
+        run: () => { logTaskId = t.task_id; logViewMode = 'compare'; renderLogViewer(); switchView('logs'); },
       },
     ])),
+    ...(DATA.repository_analysis.modules || []).map(m => ({
+      title: `Inspect AST: ${m.relative_path}`,
+      sub: `${m.line_count} LOC`,
+      search: `ast module ${m.relative_path} ${m.module_name}`,
+      run: () => { activeAstMod = m.relative_path; renderAstAndCandidates(); switchView('ast'); },
+    })),
     {
-      title: 'Open Generated Feature Simulators',
+      title: 'Open All 5 Feature Simulators',
       sub: 'Sandbox',
-      search: 'sandbox simulator fuzzy eta vfs',
+      search: 'sandbox simulator fuzzy eta vfs predicate stream',
       run: () => {
         switchView('playground');
         document.querySelector('.pg-tab[data-pg="sim"]')?.click();
@@ -1087,6 +1833,7 @@ function initCommandPalette() {
   };
 
   const open = () => {
+    document.getElementById('keys-backdrop').hidden = true;
     backdrop.hidden = false;
     input.value = '';
     selectedIdx = 0;
@@ -1117,6 +1864,27 @@ function initCommandPalette() {
     } else if (e.key === 'Escape' && !backdrop.hidden) {
       close();
     }
+  });
+}
+
+/* ==================== KEYBOARD SHORTCUTS (?) ==================== */
+function initKeyboardShortcuts() {
+  const kb = document.getElementById('keys-backdrop');
+  const toggleKeys = () => {
+    document.getElementById('cmd-backdrop').hidden = true;
+    kb.hidden = !kb.hidden;
+  };
+  document.getElementById('btn-open-keys').onclick = toggleKeys;
+  document.getElementById('btn-close-keys').onclick = () => { kb.hidden = true; };
+  kb.onclick = (e) => { if (e.target === kb) kb.hidden = true; };
+
+  const viewByKey = { '1': 'overview', '2': 'tasks', '3': 'logs', '4': 'ast', '5': 'playground' };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !kb.hidden) { kb.hidden = true; return; }
+    const tag = (document.activeElement?.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '?') { e.preventDefault(); toggleKeys(); }
+    else if (viewByKey[e.key]) { switchView(viewByKey[e.key]); }
   });
 }
 

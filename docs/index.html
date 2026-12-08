@@ -61,7 +61,7 @@
             <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
             Harbor Trials
           </span>
-          <span class="nav-count">10</span>
+          <span class="nav-count">15</span>
         </button>
 
         <button class="nav-item" data-view="ast" role="tab" aria-selected="false">
@@ -69,7 +69,7 @@
             <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
             AST &amp; Discovery
           </span>
-          <span class="nav-count">12</span>
+          <span class="nav-count">17</span>
         </button>
 
         <button class="nav-item" data-view="playground" role="tab" aria-selected="false">
@@ -77,6 +77,7 @@
             <svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
             Interactive Sandbox
           </span>
+          <span class="nav-count">5</span>
         </button>
       </nav>
     </div>
@@ -123,6 +124,7 @@
           <span class="mono">cf19179</span>
         </button>
         <span class="topbar-pill pass"><span class="status-dot pass"></span>Harbor 0.25.0 · 5/5 Verified</span>
+        <button class="icon-btn" id="btn-open-keys" type="button" title="Keyboard shortcuts (?)">?</button>
         <button class="btn sm mobile-cmd-btn" id="btn-open-cmd-top" type="button">Search</button>
       </div>
     </header>
@@ -159,7 +161,7 @@
             </div>
           </div>
 
-          <!-- Enhanced Telemetry Ledger Strip with Inline Micro-Visuals -->
+          <!-- Enhanced Telemetry Ledger Strip -->
           <div class="ledger" aria-label="Validation summary">
             <div class="ledger-cell">
               <div class="ledger-top">
@@ -224,26 +226,33 @@
           </div>
         </div>
 
-        <!-- Signature Move: Interactive Visual Container Topology & Pipeline Flow -->
+        <!-- Interactive Two-Container Docker Replay Visualizer -->
         <div class="section">
           <div class="section-head">
             <div>
               <h2>Harbor v0.25.0 Separate-Verifier Execution Flow</h2>
-              <span class="section-note">Inspect container isolation, artifact handoff, and NOP vs. Oracle reward paths</span>
+              <span class="section-note">Select a task and replay the live container lifecycle, artifact handoff, and NOP vs. Oracle reward path</span>
             </div>
             <div class="pipe-controls">
+              <select id="pipe-task-select" class="compact-select mono" aria-label="Select task to trace in pipeline">
+                <option value="task_001">task_001 · VirtualFileSystem</option>
+                <option value="task_002">task_002 · Prompt Auto-Correction</option>
+                <option value="task_003">task_003 · Prompt Predicate Retries</option>
+                <option value="task_004">task_004 · Stream Lifecycle Hooks</option>
+                <option value="task_005">task_005 · ProgressBar ETA Smoothing</option>
+              </select>
               <div class="seg-toggle" id="pipe-mode-toggle" role="group" aria-label="Execution mode">
                 <button type="button" class="seg-toggle-btn active" data-mode="oracle">Oracle Run (1.0)</button>
                 <button type="button" class="seg-toggle-btn" data-mode="nop">NOP Baseline (0.0)</button>
               </div>
+              <button type="button" class="btn sm primary" id="btn-pipe-replay">&#9654; Replay Run</button>
               <button type="button" class="btn sm" id="btn-pipe-next">Next Stage &rarr;</button>
             </div>
           </div>
 
           <div class="pipeline-strip">
-            <!-- Bespoke Interactive SVG Architecture Diagram -->
             <div class="arch-canvas" id="arch-canvas">
-              <svg id="arch-svg" class="arch-svg" viewBox="0 0 960 154" role="img" aria-label="Harbor v0.25.0 two-container separate verifier architecture diagram">
+              <svg id="arch-svg" class="arch-svg" viewBox="0 0 960 156" role="img" aria-label="Harbor v0.25.0 two-container separate verifier architecture diagram">
                 <defs>
                   <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                     <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94A3B8"/>
@@ -256,49 +265,44 @@
                   </marker>
                 </defs>
 
-                <!-- Flow connectors -->
-                <path class="arch-edge" data-edge="0" d="M 214 77 L 254 77" marker-end="url(#arrow-muted)" />
-                <path class="arch-edge" data-edge="1" d="M 456 77 L 496 77" marker-end="url(#arrow-muted)" />
-                <path class="arch-edge" data-edge="2" d="M 698 77 L 738 77" marker-end="url(#arrow-muted)" />
+                <path class="arch-edge" data-edge="0" d="M 214 78 L 254 78" marker-end="url(#arrow-muted)" />
+                <path class="arch-edge" data-edge="1" d="M 456 78 L 496 78" marker-end="url(#arrow-muted)" />
+                <path class="arch-edge" data-edge="2" d="M 698 78 L 738 78" marker-end="url(#arrow-muted)" />
 
-                <!-- Stage 0: Host Factory -->
                 <g class="arch-node" data-node="0" transform="translate(16, 22)" tabindex="0" role="button" aria-label="Inspect Stage 1 Host Factory">
-                  <rect class="arch-box" width="196" height="110" rx="10" />
+                  <rect class="arch-box" width="196" height="112" rx="10" />
                   <text class="arch-kicker" x="14" y="24">01 · HOST FACTORY</text>
                   <text class="arch-title" x="14" y="47">AST &amp; Worktrees</text>
-                  <text class="arch-sub" x="14" y="68">17 Click modules parsed</text>
-                  <rect class="arch-chip-bg" x="14" y="80" width="140" height="20" rx="5" />
-                  <text class="arch-chip-txt" x="22" y="94">git apply --check OK</text>
+                  <text class="arch-sub" id="svg-stage0-sub" x="14" y="68">Target: testing.py</text>
+                  <rect class="arch-chip-bg" x="14" y="81" width="150" height="20" rx="5" />
+                  <text class="arch-chip-txt" id="svg-stage0-chip" x="22" y="95">patch 8.8 KB · clean</text>
                 </g>
 
-                <!-- Stage 1: Container A -->
                 <g class="arch-node" data-node="1" transform="translate(258, 22)" tabindex="0" role="button" aria-label="Inspect Stage 2 Container A">
-                  <rect class="arch-box" width="196" height="110" rx="10" />
+                  <rect class="arch-box" width="196" height="112" rx="10" />
                   <text class="arch-kicker" x="14" y="24">02 · CONTAINER A</text>
                   <text class="arch-title" x="14" y="47">Agent Sandbox</text>
                   <text class="arch-sub" id="svg-stage1-sub" x="14" y="68">solve.sh patches /app/src</text>
-                  <rect class="arch-chip-bg" x="14" y="80" width="152" height="20" rx="5" />
-                  <text class="arch-chip-txt" id="svg-stage1-chip" x="22" y="94">/tests/ not mounted</text>
+                  <rect class="arch-chip-bg" x="14" y="81" width="152" height="20" rx="5" />
+                  <text class="arch-chip-txt" id="svg-stage1-chip" x="22" y="95">/tests/ not mounted</text>
                 </g>
 
-                <!-- Stage 2: Artifact Bridge -->
                 <g class="arch-node" data-node="2" transform="translate(500, 22)" tabindex="0" role="button" aria-label="Inspect Stage 3 Artifact Bridge">
-                  <rect class="arch-box" width="196" height="110" rx="10" />
+                  <rect class="arch-box" width="196" height="112" rx="10" />
                   <text class="arch-kicker" x="14" y="24">03 · HARBOR BRIDGE</text>
                   <text class="arch-title" x="14" y="47">Artifact Handoff</text>
                   <text class="arch-sub" x="14" y="68">CORR-2 source extraction</text>
-                  <rect class="arch-chip-bg" x="14" y="80" width="166" height="20" rx="5" />
-                  <text class="arch-chip-txt" x="22" y="94">artifacts = ["/app/src"]</text>
+                  <rect class="arch-chip-bg" x="14" y="81" width="166" height="20" rx="5" />
+                  <text class="arch-chip-txt" x="22" y="95">artifacts = ["/app/src"]</text>
                 </g>
 
-                <!-- Stage 3: Container B -->
                 <g class="arch-node" data-node="3" transform="translate(742, 22)" tabindex="0" role="button" aria-label="Inspect Stage 4 Container B Verifier">
-                  <rect class="arch-box" width="202" height="110" rx="10" />
+                  <rect class="arch-box" width="202" height="112" rx="10" />
                   <text class="arch-kicker" x="14" y="24">04 · CONTAINER B</text>
                   <text class="arch-title" x="14" y="47">Separate Verifier</text>
                   <text class="arch-sub" id="svg-stage3-sub" x="14" y="68">pytest F2P + P2P suite</text>
-                  <rect class="arch-chip-bg arch-reward-bg" id="svg-reward-bg" x="14" y="80" width="156" height="20" rx="5" />
-                  <text class="arch-chip-txt arch-reward-txt" id="svg-reward-txt" x="22" y="94">reward.txt &rarr; 1.0 PASS</text>
+                  <rect class="arch-chip-bg arch-reward-bg" id="svg-reward-bg" x="14" y="81" width="166" height="20" rx="5" />
+                  <text class="arch-chip-txt arch-reward-txt" id="svg-reward-txt" x="22" y="95">reward.txt &rarr; 1.0 PASS</text>
                 </g>
               </svg>
             </div>
@@ -322,6 +326,7 @@
               </button>
             </div>
             <div class="pipe-detail" id="pipeline-detail"></div>
+            <div class="pipe-console" id="pipe-live-console"></div>
           </div>
         </div>
 
@@ -330,19 +335,20 @@
           <div class="section-head">
             <div>
               <h2>Docker Validation Telemetry &amp; Coverage</h2>
-              <span class="section-note">Computed live from bundled Harbor v0.25.0 trial results and patch artifacts</span>
+              <span class="section-note">Switch comparison metrics live or click any bar / badge to inspect files and verbatim logs</span>
             </div>
           </div>
           <div class="two-col">
             <div class="panel chart-panel">
               <div class="toolbar">
                 <div>
-                  <strong class="panel-title">Per-Task Test Coverage &amp; Patch Footprint</strong>
-                  <div class="panel-sub">Click any bar to inspect the package files and unified diff</div>
+                  <strong class="panel-title">Per-Task Benchmark Comparison</strong>
+                  <div class="panel-sub" id="cov-chart-sub">Click any row to open the task package &amp; unified diff</div>
                 </div>
-                <div class="chart-legend">
-                  <span><i class="swatch accent"></i>F2P</span>
-                  <span><i class="swatch teal"></i>Regression</span>
+                <div class="seg-toggle" id="cov-metric-toggle" role="group" aria-label="Coverage chart metric">
+                  <button type="button" class="seg-toggle-btn active" data-metric="tests">Tests</button>
+                  <button type="button" class="seg-toggle-btn" data-metric="patch">Patch KB</button>
+                  <button type="button" class="seg-toggle-btn" data-metric="runtime">Runtime</button>
                 </div>
               </div>
               <div class="panel-body" id="chart-coverage"></div>
@@ -352,7 +358,7 @@
               <div class="toolbar">
                 <div>
                   <strong class="panel-title">Reward Progression Across Docker Runs</strong>
-                  <div class="panel-sub">Sequential NOP, pre-CORR-2 Oracle, and verified Final Oracle trials</div>
+                  <div class="panel-sub">15 sequential Docker trials · 0 exceptions · click any badge for raw log</div>
                 </div>
                 <span class="tag pass">5/5 Verified</span>
               </div>
@@ -361,12 +367,21 @@
           </div>
         </div>
 
-        <!-- Verified Docker Validation Matrix -->
+        <!-- Sortable & Searchable Verified Docker Validation Matrix -->
         <div class="section">
           <div class="section-head">
             <div>
               <h2>Verified Docker Validation Matrix</h2>
               <span class="section-note">Docker Engine 29.1.3 · Compose 2.40.3 · Harbor 0.25.0 · Click any row to inspect files</span>
+            </div>
+            <div class="toolbar-group">
+              <input type="text" id="matrix-search" placeholder="Filter tasks..." style="width:170px;" />
+              <select id="matrix-sort" class="compact-select" aria-label="Sort validation matrix">
+                <option value="id">Sort: Task ID</option>
+                <option value="f2p">Sort: F2P Tests</option>
+                <option value="reg">Sort: Regression Tests</option>
+                <option value="patch">Sort: Patch Size</option>
+              </select>
             </div>
           </div>
           <div class="panel">
@@ -409,7 +424,7 @@
             <h1>Harbor Task Packages</h1>
             <p class="page-lead">
               Inspect all 45 files inside the five generated packages pinned to Click <code class="mono">cf19179</code>,
-              review syntax-highlighted diffs, or download any archive to run locally with <code class="mono">harbor run</code>.
+              compare side-by-side diffs, search inside files, or download any archive to run locally with <code class="mono">harbor run</code>.
             </p>
           </div>
         </div>
@@ -429,11 +444,43 @@
                 <button class="btn sm primary" id="btn-open-logs">View Trial Logs</button>
               </div>
             </div>
-            <div class="tab-strip" id="explorer-file-tabs"></div>
-            <div class="code-chrome" id="explorer-file-chrome">
-              <span class="mono" id="exp-file-path">instruction.md</span>
-              <span class="code-chrome-stats" id="exp-file-stats"></span>
+
+            <!-- Reproducible Harbor CLI Command Strip -->
+            <div class="cli-strip">
+              <div class="cli-strip-left">
+                <span class="cli-badge">CLI</span>
+                <code class="mono cli-cmd" id="exp-harbor-cmd">harbor run -p tasks/task_001 -a oracle</code>
+              </div>
+              <div class="toolbar-group">
+                <div class="seg-toggle" id="cli-agent-toggle" role="group" aria-label="Harbor CLI agent">
+                  <button type="button" class="seg-toggle-btn active" data-cli-agent="oracle">oracle</button>
+                  <button type="button" class="seg-toggle-btn" data-cli-agent="nop">nop</button>
+                </div>
+                <button class="btn sm" id="btn-copy-cli" type="button">Copy CLI</button>
+              </div>
             </div>
+
+            <div class="tab-strip" id="explorer-file-tabs"></div>
+
+            <!-- IDE File Chrome with In-File Search, Diff/Markdown Toggle & Wrap -->
+            <div class="code-chrome ide-chrome" id="explorer-file-chrome">
+              <div class="ide-chrome-left">
+                <span class="mono" id="exp-file-path">instruction.md</span>
+                <span class="code-chrome-stats" id="exp-file-stats"></span>
+              </div>
+              <div class="toolbar-group">
+                <div class="seg-toggle" id="ide-mode-toggle" hidden>
+                  <button type="button" class="seg-toggle-btn active" data-ide-mode="primary" id="btn-ide-mode-a">Source</button>
+                  <button type="button" class="seg-toggle-btn" data-ide-mode="secondary" id="btn-ide-mode-b">Preview</button>
+                </div>
+                <div class="find-box">
+                  <input type="text" id="ide-find" placeholder="Find in file..." aria-label="Find in current file" />
+                  <span class="find-count mono" id="ide-find-count"></span>
+                </div>
+                <button type="button" class="btn sm" id="btn-ide-wrap" aria-pressed="false">Wrap</button>
+              </div>
+            </div>
+
             <div class="code-viewer" id="explorer-code-box">Loading file...</div>
           </div>
         </div>
@@ -446,8 +493,12 @@
             <h1>Harbor Trial &amp; Verifier Logs</h1>
             <p class="page-lead">
               Verbatim <code class="mono">verifier/test-stdout.txt</code> logs, UTC execution windows, and SHA-256 task checksums
-              from sequential Docker runs — including initial pre-fix Oracle trials before <code class="mono">CORR-2</code>.
+              from sequential Docker runs — plus side-by-side NOP vs. Oracle comparison.
             </p>
+          </div>
+          <div class="seg-toggle" id="log-view-toggle" role="group" aria-label="Log viewer mode">
+            <button type="button" class="seg-toggle-btn active" data-lmode="single">Single Trial Log</button>
+            <button type="button" class="seg-toggle-btn" data-lmode="compare">Side-by-Side Compare</button>
           </div>
         </div>
 
@@ -459,37 +510,63 @@
               <button class="btn sm" data-run="final_nop">Final NOP (0.0)</button>
               <button class="btn sm" data-run="initial_oracle">Pre-Fix Oracle (0.0)</button>
             </div>
-          </div>
-
-          <div class="ledger log-ledger" id="log-meta-strip"></div>
-
-          <!-- Visual Trial Breakdown Bar -->
-          <div class="trial-bar-strip" id="log-trial-bar"></div>
-
-          <div class="toolbar" style="background:var(--surface-subtle);">
-            <div class="toolbar-group">
-              <select id="log-filter-status" aria-label="Filter log lines by status">
-                <option value="ALL">All log lines</option>
-                <option value="FAILED">FAILED lines</option>
-                <option value="PASSED">PASSED lines</option>
-                <option value="SKIPPED">SKIPPED lines</option>
+            <div class="toolbar-group" id="log-compare-controls" hidden>
+              <select id="log-compare-pair" class="compact-select" aria-label="Choose trial comparison pair">
+                <option value="nop_vs_oracle">Final NOP (0.0) vs. Final Oracle (1.0)</option>
+                <option value="initial_vs_oracle">Pre-CORR-2 Oracle (0.0) vs. Final Oracle (1.0)</option>
               </select>
-              <div class="chip-group" id="log-quick-chips" role="group" aria-label="Quick status filters">
-                <button type="button" class="filter-chip active" data-status="ALL">All</button>
-                <button type="button" class="filter-chip" data-status="FAILED">Failed</button>
-                <button type="button" class="filter-chip" data-status="PASSED">Passed</button>
-                <button type="button" class="filter-chip" data-status="SKIPPED">Skipped</button>
-              </div>
-              <input type="text" id="log-search" placeholder="Search test name or output..." style="width:240px;" />
             </div>
-            <span class="section-note mono" id="log-line-count"></span>
           </div>
 
-          <div class="code-chrome">
-            <span class="mono" id="log-chrome-path">verifier/test-stdout.txt</span>
-            <span class="code-chrome-stats">Container B · separate verifier</span>
+          <!-- Single Trial Panel -->
+          <div id="log-single-panel">
+            <div class="ledger log-ledger" id="log-meta-strip"></div>
+            <div class="trial-bar-strip" id="log-trial-bar"></div>
+
+            <div class="toolbar" style="background:var(--surface-subtle);">
+              <div class="toolbar-group">
+                <select id="log-filter-status" aria-label="Filter log lines by status">
+                  <option value="ALL">All log lines</option>
+                  <option value="FAILED">FAILED lines</option>
+                  <option value="PASSED">PASSED lines</option>
+                  <option value="SKIPPED">SKIPPED lines</option>
+                </select>
+                <div class="chip-group" id="log-quick-chips" role="group" aria-label="Quick status filters">
+                  <button type="button" class="filter-chip active" data-status="ALL">All</button>
+                  <button type="button" class="filter-chip" data-status="FAILED">Failed</button>
+                  <button type="button" class="filter-chip" data-status="PASSED">Passed</button>
+                  <button type="button" class="filter-chip" data-status="SKIPPED">Skipped</button>
+                </div>
+                <input type="text" id="log-search" placeholder="Search test name or output..." style="width:220px;" />
+              </div>
+              <div class="toolbar-group">
+                <span class="section-note mono" id="log-line-count" style="margin:0;"></span>
+                <button type="button" class="btn sm" id="btn-copy-log">Copy Log</button>
+                <button type="button" class="btn sm" id="btn-dl-log">Download .txt</button>
+              </div>
+            </div>
+
+            <div class="code-chrome">
+              <span class="mono" id="log-chrome-path">verifier/test-stdout.txt</span>
+              <span class="code-chrome-stats">Container B · separate verifier</span>
+            </div>
+            <div class="code-viewer" id="log-output-box">Loading logs...</div>
           </div>
-          <div class="code-viewer" id="log-output-box">Loading logs...</div>
+
+          <!-- Side-by-Side Trial Comparison Panel -->
+          <div id="log-compare-panel" hidden>
+            <div class="delta-strip" id="log-delta-strip"></div>
+            <div class="compare-grid">
+              <div class="compare-pane">
+                <div class="code-chrome" id="cmp-left-head"></div>
+                <div class="code-viewer compare-viewer" id="cmp-left-log"></div>
+              </div>
+              <div class="compare-pane">
+                <div class="code-chrome" id="cmp-right-head"></div>
+                <div class="code-viewer compare-viewer" id="cmp-right-log"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -500,25 +577,67 @@
             <h1>AST Index &amp; Feature Discovery</h1>
             <p class="page-lead">
               File-by-file Python AST inventory of <code class="mono">src/click/</code> and <code class="mono">tests/</code>
-              used to verify baseline symbol absence and map regression test suites automatically.
+              with live symbol inspection and baseline absence verification.
             </p>
           </div>
         </div>
 
-        <!-- Module Footprint Distribution Chart -->
-        <div class="section">
+        <!-- Top Analytics + Live Baseline Symbol Verifier -->
+        <div class="section two-col ast-top-grid">
           <div class="panel chart-panel">
             <div class="toolbar">
               <div>
-                <strong class="panel-title">Click 8.5.1 Codebase Topology — Largest Modules by LOC</strong>
-                <div class="panel-sub">Highlighted modules were targeted by the 5 Docker-verified Harbor task packages</div>
+                <strong class="panel-title">Click 8.5.1 Codebase Topology — Top 8 by LOC</strong>
+                <div class="panel-sub">Click any module bar to inspect its parsed classes &amp; functions</div>
               </div>
               <div class="chart-legend">
-                <span><i class="swatch accent"></i>Targeted by Task Factory</span>
-                <span><i class="swatch stone"></i>Indexed Baseline Module</span>
+                <span><i class="swatch accent"></i>Targeted</span>
+                <span><i class="swatch stone"></i>Baseline</span>
               </div>
             </div>
             <div class="panel-body" id="ast-module-chart"></div>
+          </div>
+
+          <div class="panel">
+            <div class="toolbar">
+              <div>
+                <strong class="panel-title">Live Baseline Symbol Absence Verifier</strong>
+                <div class="panel-sub">Test whether any symbol already exists in Click cf19179 AST</div>
+              </div>
+              <span class="tag accent">17 modules</span>
+            </div>
+            <div class="panel-body sim-stack">
+              <div class="field">
+                <div class="label-row">
+                  <label for="ast-symbol-input">Query class, method, or function name</label>
+                  <div class="chip-group">
+                    <button type="button" class="mini-chip" data-sym-ex="VirtualFileSystem">VirtualFileSystem</button>
+                    <button type="button" class="mini-chip" data-sym-ex="suggest_similar_input">suggest_similar_input</button>
+                    <button type="button" class="mini-chip" data-sym-ex="register_stream_cleanup">register_stream_cleanup</button>
+                    <button type="button" class="mini-chip" data-sym-ex="CliRunner">CliRunner</button>
+                  </div>
+                </div>
+                <input type="text" id="ast-symbol-input" class="mono" value="VirtualFileSystem" placeholder="Enter symbol name..." />
+              </div>
+              <div id="ast-symbol-result" class="symbol-result-box"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive AST Module Symbol Inspector -->
+        <div class="section">
+          <div class="panel" id="ast-inspector-panel">
+            <div class="toolbar">
+              <div>
+                <strong class="panel-title" id="ast-insp-title">AST Symbol Inspector — src/click/testing.py</strong>
+                <div class="panel-sub" id="ast-insp-meta">Select any module below to inspect its parsed classes, methods, signatures, and line numbers</div>
+              </div>
+              <div class="toolbar-group">
+                <input type="text" id="ast-insp-search" placeholder="Filter symbols in module..." style="width:190px;" />
+                <button type="button" class="btn sm primary" id="btn-ast-open-task" hidden>Inspect Related Task &rarr;</button>
+              </div>
+            </div>
+            <div class="panel-body ast-insp-grid" id="ast-insp-body"></div>
           </div>
         </div>
 
@@ -563,7 +682,7 @@
             <div class="panel">
               <div class="table-scroll" style="max-height:400px;">
                 <table>
-                  <thead><tr><th>Module</th><th>Lines</th><th>Classes</th><th>Funcs</th></tr></thead>
+                  <thead><tr><th>Module (click to inspect AST)</th><th>Lines</th><th>Classes</th><th>Funcs</th></tr></thead>
                   <tbody id="modules-tbody"></tbody>
                 </table>
               </div>
@@ -593,15 +712,15 @@
           <div>
             <h1>Interactive Factory Sandbox</h1>
             <p class="page-lead">
-              Exercise the anti-spoiler specification validator, test generated feature behavior with live charts and in-memory state,
-              and preview Harbor v0.25.0 package configs produced by <code class="mono">HarborPackageBuilder</code>.
+              Exercise the anti-spoiler specification validator, test all 5 generated Click features with live charts and in-memory state,
+              and generate downloadable Harbor v0.25.0 package configs.
             </p>
           </div>
         </div>
 
         <div class="pg-tabs" role="tablist">
           <button class="pg-tab active" data-pg="qc">Anti-Spoiler Quality Gate</button>
-          <button class="pg-tab" data-pg="sim">Generated Feature Simulators</button>
+          <button class="pg-tab" data-pg="sim">All 5 Feature Simulators</button>
           <button class="pg-tab" data-pg="cfg">Harbor Config Preview</button>
         </div>
 
@@ -616,7 +735,10 @@
                 <button class="btn sm" data-preset="task_004">Load task_004</button>
                 <button class="btn sm" data-preset="task_005">Load task_005</button>
               </div>
-              <button class="btn sm danger-outline" id="btn-inject-spoiler">Simulate Spoiler Leak</button>
+              <div class="toolbar-group">
+                <button class="btn sm" id="btn-qc-reset">Reset Clean</button>
+                <button class="btn sm danger-outline" id="btn-inject-spoiler">Simulate Spoiler Leak</button>
+              </div>
             </div>
             <div class="panel-body two-col">
               <div class="field">
@@ -642,8 +764,9 @@
           </div>
         </div>
 
-        <!-- Sub-panel 2: Feature Simulators -->
+        <!-- Sub-panel 2: ALL 5 Feature Simulators -->
         <div id="pg-sim" class="pg-panel">
+          <!-- Row 1: task_002 & task_005 -->
           <div class="two-col">
             <div class="panel">
               <div class="toolbar">
@@ -681,7 +804,11 @@
             <div class="panel">
               <div class="toolbar">
                 <strong class="panel-title">task_005 · ProgressBar ETA Smoothing &amp; Tokens</strong>
-                <span class="tag accent">exponential blend</span>
+                <div class="chip-group" id="eta-profile-chips">
+                  <button type="button" class="mini-chip active" data-eta-prof="spike">Spike</button>
+                  <button type="button" class="mini-chip" data-eta-prof="burst">Bursty</button>
+                  <button type="button" class="mini-chip" data-eta-prof="steady">Steady</button>
+                </div>
               </div>
               <div class="panel-body sim-stack">
                 <div class="field">
@@ -698,7 +825,7 @@
                 <div id="sim-eta-out" class="code-viewer sim-viewer sim-box"></div>
                 <div class="sim-viz-block">
                   <div class="sim-viz-head">
-                    <span>Live Spike Dampening Curve (4.5s Spike at Step 3)</span>
+                    <span id="eta-spark-title">Live Spike Dampening Curve (4.5s Spike at Step 3)</span>
                     <div class="chart-legend">
                       <span><i class="swatch stone"></i>Raw</span>
                       <span><i class="swatch accent"></i>Smoothed</span>
@@ -710,6 +837,68 @@
             </div>
           </div>
 
+          <!-- Row 2: task_003 & task_004 (NEW!) -->
+          <div class="two-col" style="margin-top:18px;">
+            <div class="panel">
+              <div class="toolbar">
+                <strong class="panel-title">task_003 · Prompt Retries with Custom Predicate</strong>
+                <span class="tag accent">predicate loop</span>
+              </div>
+              <div class="panel-body sim-stack">
+                <div class="two-col" style="gap:10px;">
+                  <div class="field">
+                    <label for="pred-rule">Predicate function</label>
+                    <select id="pred-rule">
+                      <option value="even">lambda x: x % 2 == 0 (int)</option>
+                      <option value="semver">lambda s: s.startswith("v")</option>
+                      <option value="email">lambda s: "@" in s</option>
+                      <option value="len5">lambda s: len(s) &gt;= 5</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="pred-msg">retry_message</label>
+                    <input type="text" id="pred-msg" value="Must be an even integer." />
+                  </div>
+                </div>
+                <div class="field">
+                  <div class="label-row">
+                    <label for="pred-inputs">Simulated user attempts (comma-separated)</label>
+                    <div class="chip-group">
+                      <button type="button" class="mini-chip" data-pred-ex="abc, 3, 7, 8" data-pred-rule="even" data-pred-msg="Must be an even integer.">even int</button>
+                      <button type="button" class="mini-chip" data-pred-ex="1.0, beta, v2.4.0" data-pred-rule="semver" data-pred-msg="Tag must start with 'v'.">semver</button>
+                      <button type="button" class="mini-chip" data-pred-ex="alice, team@click.dev" data-pred-rule="email" data-pred-msg="Enter a valid email.">email</button>
+                    </div>
+                  </div>
+                  <input type="text" id="pred-inputs" class="mono" value="abc, 3, 7, 8" />
+                </div>
+                <div id="sim-pred-out" class="code-viewer sim-viewer sim-box" style="max-height:175px;"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="toolbar">
+                <strong class="panel-title">task_004 · Stream Lifecycle Hooks &amp; Auto-Cleanup</strong>
+                <span class="tag accent">on_close + Context</span>
+              </div>
+              <div class="panel-body sim-stack">
+                <div class="hook-toggles">
+                  <label class="chk-pill"><input type="checkbox" id="hook-onclose" checked /> <code>open_file(on_close=...)</code></label>
+                  <label class="chk-pill"><input type="checkbox" id="hook-ctx" checked /> <code>ctx.register_stream_cleanup()</code></label>
+                  <label class="chk-pill"><input type="checkbox" id="hook-throw" /> Throw inside cleanup #1</label>
+                </div>
+                <div class="toolbar-group">
+                  <button type="button" class="btn sm primary" id="btn-stream-open">1. Open Stream</button>
+                  <button type="button" class="btn sm" id="btn-stream-write">2. Write Chunk</button>
+                  <button type="button" class="btn sm danger-outline" id="btn-stream-err">Trigger Exception</button>
+                  <button type="button" class="btn sm" id="btn-stream-close">3. Close &amp; Teardown</button>
+                  <button type="button" class="btn sm" id="btn-stream-reset">Reset</button>
+                </div>
+                <div id="sim-stream-out" class="code-viewer sim-viewer sim-box" style="max-height:175px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 3: task_001 VFS Sandbox + Clickable File Tree -->
           <div class="panel" style="margin-top:18px;">
             <div class="toolbar">
               <strong class="panel-title">task_001 · CliRunner VirtualFileSystem Sandbox</strong>
@@ -731,7 +920,7 @@
               <div class="vfs-split">
                 <div id="vfs-out" class="code-viewer sim-viewer sim-box"></div>
                 <div class="vfs-tree-box">
-                  <div class="vfs-tree-head">In-Memory Directory Tree</div>
+                  <div class="vfs-tree-head">In-Memory Directory Tree (click file to inspect)</div>
                   <div id="vfs-tree" class="vfs-tree-list"></div>
                 </div>
               </div>
@@ -761,14 +950,20 @@
                 <div class="cfg-col">
                   <div class="code-chrome cfg-chrome">
                     <span class="mono">task.toml · Harbor 0.25.0</span>
-                    <button class="btn sm" id="btn-copy-toml">Copy</button>
+                    <div class="toolbar-group">
+                      <button class="btn sm" id="btn-dl-toml" type="button">Download</button>
+                      <button class="btn sm" id="btn-copy-toml" type="button">Copy</button>
+                    </div>
                   </div>
                   <div id="gen-toml-out" class="code-viewer cfg-viewer"></div>
                 </div>
                 <div class="cfg-col">
                   <div class="code-chrome cfg-chrome">
                     <span class="mono">tests/test.sh · Separate Verifier</span>
-                    <button class="btn sm" id="btn-copy-testsh">Copy</button>
+                    <div class="toolbar-group">
+                      <button class="btn sm" id="btn-dl-testsh" type="button">Download</button>
+                      <button class="btn sm" id="btn-copy-testsh" type="button">Copy</button>
+                    </div>
                   </div>
                   <div id="gen-testsh-out" class="code-viewer cfg-viewer"></div>
                 </div>
@@ -787,10 +982,27 @@
   <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Quick command jump">
     <div class="cmd-input-row">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
-      <input type="text" id="cmd-input" placeholder="Jump to a task, file, Harbor trial log, or view..." autocomplete="off" />
+      <input type="text" id="cmd-input" placeholder="Jump to a task, file, AST module, Harbor trial log, or simulator..." autocomplete="off" />
       <kbd class="kbd-chip">Esc</kbd>
     </div>
     <div class="cmd-list" id="cmd-list"></div>
+  </div>
+</div>
+
+<!-- Keyboard Shortcuts Modal (?) -->
+<div class="cmd-backdrop" id="keys-backdrop" hidden>
+  <div class="cmd-dialog keys-dialog" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+    <div class="toolbar">
+      <strong class="panel-title">Keyboard Shortcuts</strong>
+      <button type="button" class="btn sm" id="btn-close-keys">Close</button>
+    </div>
+    <div class="keys-list">
+      <div class="key-row"><span>Open Quick Jump Command Palette</span><kbd class="kbd-chip">Ctrl K</kbd></div>
+      <div class="key-row"><span>Switch Workbench Views (Overview → Sandbox)</span><span><kbd class="kbd-chip">1</kbd> – <kbd class="kbd-chip">5</kbd></span></div>
+      <div class="key-row"><span>Toggle Keyboard Shortcuts Help</span><kbd class="kbd-chip">?</kbd></div>
+      <div class="key-row"><span>Execute VFS Sandbox Command</span><kbd class="kbd-chip">Enter</kbd></div>
+      <div class="key-row"><span>Close Open Modal or Palette</span><kbd class="kbd-chip">Esc</kbd></div>
+    </div>
   </div>
 </div>
 
