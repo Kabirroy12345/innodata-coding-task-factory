@@ -77,6 +77,8 @@ a {
   grid-template-columns: 248px minmax(0, 1fr);
   min-height: 100vh;
 }
+.shell > *, .section, .panel, .page-header > div { min-width: 0; }
+body { overflow-x: hidden; }
 
 .rail {
   position: sticky;
