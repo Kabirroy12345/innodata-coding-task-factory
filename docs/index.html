@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Innodata Coding Task Factory — Live Workbench (Team Pika-Pika-Pikachu)</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231d63b8'/><text x='32' y='44' font-size='32' font-family='Arial' font-weight='bold' text-anchor='middle' fill='white'>TF</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">TF</div>
+    <div>
+      <h1>Automated Coding Task Factory</h1>
+      <div class="brand-sub">Team Pika-Pika-Pikachu &bull; Innodata AI Hackathon 2026 (Track 1)</div>
+    </div>
+  </div>
+
+  <nav class="nav-tabs" role="tablist">
+    <button class="nav-btn active" data-view="overview">Overview &amp; Matrix</button>
+    <button class="nav-btn" data-view="tasks">Task Explorer (5)</button>
+    <button class="nav-btn" data-view="logs">Harbor Trial Viewer</button>
+    <button class="nav-btn" data-view="ast">AST &amp; Discovery</button>
+    <button class="nav-btn" data-view="playground">Live Playground</button>
+  </nav>
+
+  <div class="top-links">
+    <span class="live-pill"><span class="live-dot"></span>Always-On Live Prototype</span>
+    <a class="btn-link" href="https://github.com/Kabirroy12345/innodata-coding-task-factory" target="_blank" rel="noopener">GitHub Repo</a>
+    <a class="btn-link primary" href="https://github.com/Kabirroy12345/innodata-coding-task-factory/blob/main/Innodata_Coding_Task_Factory_Solution_Deck.pdf" target="_blank" rel="noopener">Solution Deck PDF</a>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+  <section id="view-overview" class="view active">
+    <div class="hero">
+      <div>
+        <div class="hero-eyebrow">Innodata AI Hackathon 2026 &bull; Track 1: Coding Task Factory &bull; Shortlisted Finalist Prototype</div>
+        <h2>Automated Harbor v0.25.0 Benchmark Generation &amp; Docker Validation Workbench</h2>
+        <p>
+          End-to-end, provider-independent Python pipeline targeting untouched <strong>Pallets Click 8.5.1</strong>.
+          Discovers novel feature tasks via Python AST analysis, synthesizes anti-spoiler specifications, scoped fail-to-pass tests,
+          regression mappings, and minimal Git worktree patches — verified in tamper-proof separate-verifier Docker containers.
+        </p>
+      </div>
+      <div class="hero-meta">
+        <div><strong>Team:</strong> Pika-Pika-Pikachu (Leader: Pulkit Agrawal)</div>
+        <div><strong>Members:</strong> Pulkit Agrawal, Kabir Roy, Tejas Ranjeet, Aritra Mahanty</div>
+        <div><strong>Baseline SHA:</strong> <code>cf19179e8e2fd54c601378cec9e0d21bb12b6fb1</code></div>
+        <div><strong>Runtime:</strong> <code>Harbor 0.25.0</code> &bull; <code>Docker 29.1.3</code> &bull; <code>Pytest 9.2.0</code></div>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi green">
+        <div class="kpi-val">5 / 5</div>
+        <div class="kpi-label">Harbor v0.25.0 Lint</div>
+        <div class="kpi-sub">schema_version = 1.4 &bull; 0 warnings</div>
+      </div>
+      <div class="kpi orange">
+        <div class="kpi-val">0.0</div>
+        <div class="kpi-label">Docker NOP Reward (5/5)</div>
+        <div class="kpi-sub">27/27 feature tests fail &bull; 0 regressions</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-val">1.0</div>
+        <div class="kpi-label">Docker Oracle Reward (5/5)</div>
+        <div class="kpi-sub">27/27 F2P + 1,563 regression passes</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">6 / 6</div>
+        <div class="kpi-label">Factory Test Suite</div>
+        <div class="kpi-sub">2,356 Click baseline tests intact</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-val">100%</div>
+        <div class="kpi-label">Checksum Parity</div>
+        <div class="kpi-sub">Exact SHA-256 match NOP vs Oracle</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3>Verified Docker Harbor Validation Matrix (Click Any Row to Inspect)</h3>
+          <div class="card-sub">All 10 final trials executed sequentially on Docker Engine 29.1.3 + Harbor 0.25.0 with 0 trial exceptions</div>
+        </div>
+        <span class="badge green">STATUS: READY</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Task ID</th>
+              <th>Generated Feature Title</th>
+              <th>Harbor Lint</th>
+              <th>NOP Reward</th>
+              <th>NOP Verifier Summary</th>
+              <th>Oracle Reward</th>
+              <th>Oracle Verifier Summary</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3>Four-Layer Architecture &amp; Tamper-Proof Dual-Container Isolation</h3>
+          <div class="card-sub">Evaluated AI agents never see solution/ or tests/; Harbor transfers only /app/src into a fresh verifier container</div>
+        </div>
+      </div>
+      <div class="arch-row">
+        <div class="arch-box">
+          <h4>1. Ingestion &amp; AST Analysis</h4>
+          <ul>
+            <li>&bull; Verifies clean detached Click SHA</li>
+            <li>&bull; File-by-file Python AST scan (17 modules)</li>
+            <li>&bull; Maps 43 test files for P2P regressions</li>
+            <li>&bull; Rejects any existing baseline symbol</li>
+          </ul>
+        </div>
+        <div class="arch-box orange">
+          <h4>2. LLM &amp; Anti-Spoiler Gate</h4>
+          <ul>
+            <li>&bull; Provider-agnostic LiteLLM client</li>
+            <li>&bull; Structured TaskSpec &amp; instruction.md</li>
+            <li>&bull; TaskQualityChecker anti-spoiler lint</li>
+            <li>&bull; Search-and-replace edits (&le;3 retries)</li>
+          </ul>
+        </div>
+        <div class="arch-box">
+          <h4>3. Git Worktree &amp; Packaging</h4>
+          <ul>
+            <li>&bull; Ephemeral detached worktree checks</li>
+            <li>&bull; Baseline F2P FAIL &amp; P2P PASS verified</li>
+            <li>&bull; Unified diff + git apply --check PASS</li>
+            <li>&bull; LF-normalized Harbor 0.25.0 packages</li>
+          </ul>
+        </div>
+        <div class="arch-box green">
+          <h4>4. Harbor Separate Verifier</h4>
+          <ul>
+            <li>&bull; Container A: Agent / Oracle (no /tests)</li>
+            <li>&bull; Collects artifacts = ["/app/src"]</li>
+            <li>&bull; Container B: Fresh Verifier syncs /app/src</li>
+            <li>&bull; Runs pytest &rarr; /logs/verifier/reward.txt</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3>Root-Cause Engineering Fixes Caught &amp; Verified in Docker</h3>
+          <div class="card-sub">Transparent before/after engineering audit preserved alongside all raw validation artifacts</div>
+        </div>
+      </div>
+      <div class="grid-2" id="corrections-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: TASK PACKAGE EXPLORER ==================== -->
+  <section id="view-tasks" class="view">
+    <div class="split-layout">
+      <div>
+        <div class="card" style="padding:14px;">
+          <h3 style="margin-bottom:10px; font-size:14px;">Generated Harbor Packages</h3>
+          <div class="task-list" id="explorer-task-list"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 id="exp-title">Select a Task</h3>
+              <div class="card-sub" id="exp-meta"></div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn" id="btn-copy-file">Copy File</button>
+              <a class="btn green" id="btn-download-zip" href="#" download>Download Harbor .zip</a>
+              <button class="btn orange" id="btn-open-logs">View Docker Logs &rarr;</button>
+            </div>
+          </div>
+          <div class="file-tabs" id="explorer-file-tabs"></div>
+          <div class="code-box" id="explorer-code-box">Loading...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: LIVE HARBOR TRIAL VIEWER ==================== -->
+  <section id="view-logs" class="view">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3>Harbor v0.25.0 Docker Trial &amp; Verifier Log Explorer</h3>
+          <div class="card-sub">Inspect genuine raw verifier/test-stdout.txt outputs, SHA-256 task checksums, and pre-fix vs. post-fix Oracle runs</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;" id="log-task-buttons"></div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;" id="log-run-buttons">
+          <button class="btn active" data-run="final_oracle">Final Oracle (Reward 1.0)</button>
+          <button class="btn" data-run="final_nop">Final NOP (Reward 0.0)</button>
+          <button class="btn" data-run="initial_oracle">Initial Pre-Fix Oracle (0.0 — pre-CORR-2)</button>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <select id="log-filter-status" style="width:140px;">
+            <option value="ALL">All Lines</option>
+            <option value="FAILED">FAILED Only</option>
+            <option value="PASSED">PASSED Only</option>
+            <option value="SKIPPED">SKIPPED Only</option>
+          </select>
+          <input type="text" id="log-search" placeholder="Filter log output..." style="width:220px;" />
+        </div>
+      </div>
+
+      <div class="grid-3" id="log-meta-cards" style="margin-bottom:14px;"></div>
+      <div class="code-box" id="log-output-box">Loading trial logs...</div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: AST & DISCOVERY EXPLORER ==================== -->
+  <section id="view-ast" class="view">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3>Feature Discovery Pipeline (12 Discovered Candidates &rarr; 5 Selected Tasks)</h3>
+          <div class="card-sub">Grounded in AST symbol verification against Click 8.5.1 baseline (cf19179...)</div>
+        </div>
+        <input type="text" id="cand-search" placeholder="Search candidates or symbols..." style="width:280px;" />
+      </div>
+      <div class="grid-3" id="candidates-grid"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Click 8.5.1 AST Module Index (<span id="mod-count">0</span> Modules)</h3>
+            <div class="card-sub">Parsed file-by-file with Python ast without loading full repository into RAM</div>
+          </div>
+          <input type="text" id="mod-search" placeholder="Filter modules..." style="width:180px;" />
+        </div>
+        <div class="table-wrap" style="max-height:420px; overflow-y:auto;">
+          <table>
+            <thead><tr><th>Module</th><th>Lines</th><th>Classes</th><th>Functions</th></tr></thead>
+            <tbody id="modules-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Regression Test Suite Index (<span id="testfile-count">0</span> Test Files)</h3>
+            <div class="card-sub">Automatically mapped into each task's pass_to_pass.json via AST import graph</div>
+          </div>
+          <input type="text" id="testfile-search" placeholder="Filter test files..." style="width:180px;" />
+        </div>
+        <div class="table-wrap" style="max-height:420px; overflow-y:auto;">
+          <table>
+            <thead><tr><th>Test File</th><th>Tests</th><th>Imported Click Modules</th></tr></thead>
+            <tbody id="testfiles-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 5: INTERACTIVE PLAYGROUND ==================== -->
+  <section id="view-playground" class="view">
+    <div class="grid-2">
+      <!-- Anti-Spoiler Quality Checker -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>1. Live TaskQualityChecker (Anti-Spoiler Gate)</h3>
+            <div class="card-sub">Test any instruction.md live against the factory's static quality &amp; anti-leakage rules</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+          <button class="btn" data-preset="task_001">Load task_001</button>
+          <button class="btn" data-preset="task_002">Load task_002</button>
+          <button class="btn" data-preset="task_004">Load task_004</button>
+          <button class="btn orange" id="btn-inject-spoiler">Inject Spoiler Leak</button>
+        </div>
+        <label class="field-label">instruction.md Content</label>
+        <textarea id="qc-input" class="mono" rows="10"></textarea>
+        <div id="qc-results" style="margin-top:12px;"></div>
+      </div>
+
+      <!-- Interactive Feature Sandbox -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>2. Interactive Feature Demo Sandbox</h3>
+            <div class="card-sub">Try the actual behavior of our generated Click features live in your browser</div>
+          </div>
+        </div>
+
+        <!-- Task 002 Fuzzy Prompt -->
+        <div style="background:var(--bg-2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:13px; color:#93c5fd;">task_002: Prompt Auto-Correction Filter</strong>
+            <span class="badge green">difflib Fuzzy Matcher</span>
+          </div>
+          <div class="grid-2" style="gap:10px; margin-bottom:8px;">
+            <div>
+              <label class="field-label">Choice Options (comma-separated)</label>
+              <input type="text" id="sim-choices" class="mono" value="apple, banana, orange, pineapple, grape" />
+            </div>
+            <div>
+              <label class="field-label">Simulated User Input (try "aple", "oragne", "BANANA")</label>
+              <input type="text" id="sim-input" class="mono" value="aple" />
+            </div>
+          </div>
+          <div id="sim-prompt-out" class="code-box" style="max-height:110px; padding:10px 12px;"></div>
+        </div>
+
+        <!-- Task 005 ETA Smoothing & Custom Token -->
+        <div style="background:var(--bg-2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:13px; color:#fdba74;">task_005: ProgressBar ETA Smoothing &amp; Custom Tokens</strong>
+            <span class="badge orange">Live Simulator</span>
+          </div>
+          <div class="grid-2" style="gap:10px; margin-bottom:8px;">
+            <div>
+              <label class="field-label">eta_smoothing: <strong id="eta-val-lbl">0.70</strong> (0.0 – 1.0)</label>
+              <input type="range" id="eta-slider" min="0" max="1" step="0.05" value="0.7" style="width:100%;" />
+            </div>
+            <div>
+              <label class="field-label">Custom bar_template</label>
+              <input type="text" id="eta-tpl" class="mono" value="%(label)s [%(bar)s] eta=%(eta)s custom=%(speed)s" />
+            </div>
+          </div>
+          <div id="sim-eta-out" class="code-box" style="max-height:115px; padding:10px 12px;"></div>
+        </div>
+
+        <!-- Task 001 VirtualFileSystem Mini-Shell -->
+        <div style="background:var(--bg-2); border:1px solid var(--border); border-radius:10px; padding:12px 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:13px; color:#86efac;">task_001: CliRunner VirtualFileSystem Sandbox</strong>
+            <button class="btn" id="btn-vfs-reset" style="padding:3px 8px; font-size:11px;">Reset VFS</button>
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <input type="text" id="vfs-cmd" class="mono" placeholder="mkdir dir1 | write dir1/a.txt hello | read dir1/a.txt | ls | rm dir1/a.txt" value="write output.txt vfs content" />
+            <button class="btn green" id="btn-vfs-run">Run</button>
+          </div>
+          <div id="vfs-out" class="code-box" style="max-height:110px; padding:10px 12px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Harbor 0.25.0 Package Config Renderer -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3>3. Live Harbor v0.25.0 Package Config Generator</h3>
+          <div class="card-sub">Preview the exact LF-normalized task.toml &amp; separate-verifier test.sh emitted by HarborPackageBuilder</div>
+        </div>
+      </div>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div>
+          <label class="field-label">Task ID</label>
+          <input type="text" id="gen-id" class="mono" value="task_006" />
+        </div>
+        <div>
+          <label class="field-label">Feature Title</label>
+          <input type="text" id="gen-title" value="Structured JSON Output Formatter for Click Help" />
+        </div>
+        <div>
+          <label class="field-label">Regression Suites (pass_to_pass)</label>
+          <input type="text" id="gen-reg" class="mono" value="tests/test_formatting.py tests/test_commands.py" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label class="field-label">Generated task.toml (Harbor 0.25.0 schema 1.4)</label>
+          <div id="gen-toml-out" class="code-box" style="max-height:240px;"></div>
+        </div>
+        <div>
+          <label class="field-label">Generated tests/test.sh (Separate Verifier + Artifact Sync)</label>
+          <div id="gen-testsh-out" class="code-box" style="max-height:240px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

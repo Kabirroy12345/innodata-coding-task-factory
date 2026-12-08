@@ -15,6 +15,7 @@
 
 **An automated, provider-independent Python pipeline that ingests an untouched upstream repository (`pallets/click` v8.5.1 @ `cf19179...`), discovers genuinely novel feature tasks via AST analysis, verifies fail-to-pass & regression tests in isolated Git worktrees, and emits Docker-validated Harbor `v0.25.0` benchmark packages.**
 
+[**Live Interactive Workbench**](https://kabirroy12345.github.io/innodata-coding-task-factory/) &bull;
 [Solution Deck PDF](Innodata_Coding_Task_Factory_Solution_Deck.pdf) &bull;
 [Final Validation Summary](FINAL_VALIDATION_SUMMARY.md) &bull;
 [Harbor Docker Report](reports/final_harbor_validation_report.md) &bull;
