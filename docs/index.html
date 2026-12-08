@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%231d4ed8'/><text x='32' y='43' font-size='28' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'>CF</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231d4ed8'/><path d='M32 14L48 23V41L32 50L16 41V23L32 14Z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/><path d='M32 50V32M32 32L48 23M32 32L16 23' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/></svg>" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -15,16 +15,35 @@
 <div class="shell">
   <!-- Left Navigation Rail -->
   <aside class="rail" aria-label="Primary navigation">
-    <div>
+    <div class="rail-top">
       <div class="rail-brand">
-        <div class="rail-title">Coding Task Factory</div>
-        <div class="rail-meta">pallets/click 8.5.1 · Harbor 0.25.0</div>
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2.5L20 7.1V16.9L12 21.5L4 16.9V7.1L12 2.5Z"/>
+              <polyline points="4 7.1 12 11.8 20 7.1"/>
+              <line x1="12" y1="21.5" x2="12" y2="11.8"/>
+            </svg>
+          </div>
+          <div>
+            <div class="rail-title">Coding Task Factory</div>
+            <div class="rail-meta">pallets/click 8.5.1 · Harbor 0.25.0</div>
+          </div>
+        </div>
+        <button class="cmd-trigger" id="btn-open-cmd" type="button" aria-label="Open quick command search">
+          <span class="cmd-trigger-left">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
+            <span>Quick jump...</span>
+          </span>
+          <kbd class="kbd-chip">Ctrl K</kbd>
+        </button>
       </div>
 
+      <div class="nav-group-label">Workbench</div>
       <nav class="rail-nav" role="tablist">
         <button class="nav-item active" data-view="overview" role="tab" aria-selected="true">
           <span class="nav-left">
-            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
             Overview
           </span>
         </button>
@@ -55,7 +74,7 @@
 
         <button class="nav-item" data-view="playground" role="tab" aria-selected="false">
           <span class="nav-left">
-            <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
             Interactive Sandbox
           </span>
         </button>
@@ -63,10 +82,19 @@
     </div>
 
     <div class="rail-footer">
+      <div class="rail-status-box">
+        <div class="rail-status-row">
+          <span class="status-dot pass" aria-hidden="true"></span>
+          <span>Docker 29.1.3 Verified</span>
+        </div>
+        <div class="rail-status-sub">5/5 Oracle 1.0 · 5/5 NOP 0.0 · 0 errors</div>
+      </div>
+
       <div>
         <div class="rail-team-name">Team Pika-Pika-Pikachu</div>
         <div class="rail-members">Pulkit Agrawal (Leader), Kabir Roy, Tejas Ranjeet, Aritra Mahanty</div>
       </div>
+
       <div class="rail-links">
         <a class="rail-link" href="https://github.com/Kabirroy12345/innodata-coding-task-factory" target="_blank" rel="noopener">
           <span>GitHub Repository</span>
@@ -80,405 +108,694 @@
     </div>
   </aside>
 
-  <!-- Main Workspace -->
-  <main class="workspace">
-
-    <!-- ==================== VIEW 1: OVERVIEW ==================== -->
-    <section id="view-overview" class="view active">
-      <div class="page-header">
-        <div>
-          <h1>Click 8.5.1 Coding Task Factory</h1>
-          <p class="page-lead">
-            Automated Python pipeline that scans untouched <code class="mono">pallets/click</code> at commit
-            <code class="mono">cf19179e8e2fd54c601378cec9e0d21bb12b6fb1</code>, discovers novel feature tasks via AST analysis,
-            verifies patches in isolated Git worktrees, and packages Harbor v0.25.0 benchmarks validated in Docker.
-          </p>
-        </div>
-        <div class="header-actions">
-          <button class="btn" id="btn-jump-playground">Open Sandbox</button>
-          <button class="btn primary" id="btn-jump-tasks">Inspect Packages</button>
-        </div>
+  <!-- Main Workspace Column -->
+  <div class="workspace-col">
+    <!-- Top Utility Bar -->
+    <header class="topbar">
+      <div class="topbar-crumb">
+        <span class="crumb-root">pallets/click</span>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-active" id="topbar-breadcrumb">Overview</span>
       </div>
-
-      <!-- Restrained Ledger Strip -->
-      <div class="ledger" aria-label="Validation summary">
-        <div class="ledger-cell">
-          <div class="ledger-label">Harbor Lint</div>
-          <div class="ledger-val pass">5 / 5</div>
-          <div class="ledger-sub">schema 1.4 · 0 warnings</div>
-        </div>
-        <div class="ledger-cell">
-          <div class="ledger-label">Docker NOP</div>
-          <div class="ledger-val">0.0</div>
-          <div class="ledger-sub">27 F2P fail · 0 reg fail</div>
-        </div>
-        <div class="ledger-cell">
-          <div class="ledger-label">Docker Oracle</div>
-          <div class="ledger-val pass">1.0</div>
-          <div class="ledger-sub">27 F2P + 1,563 reg pass</div>
-        </div>
-        <div class="ledger-cell">
-          <div class="ledger-label">Factory Suite</div>
-          <div class="ledger-val pass">6 / 6</div>
-          <div class="ledger-sub">2,356 Click baseline OK</div>
-        </div>
-        <div class="ledger-cell">
-          <div class="ledger-label">Task Checksums</div>
-          <div class="ledger-val">Matched</div>
-          <div class="ledger-sub">SHA-256 NOP == Oracle</div>
-        </div>
+      <div class="topbar-right">
+        <button class="sha-pill" id="btn-copy-sha" type="button" title="Copy pinned Click baseline commit SHA">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><line x1="3" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="21" y2="12"/></svg>
+          <span class="mono">cf19179</span>
+        </button>
+        <span class="topbar-pill pass"><span class="status-dot pass"></span>Harbor 0.25.0 · 5/5 Verified</span>
+        <button class="btn sm mobile-cmd-btn" id="btn-open-cmd-top" type="button">Search</button>
       </div>
+    </header>
 
-      <!-- Signature Move: Interactive Separate-Verifier Pipeline Strip -->
-      <div class="section">
-        <div class="section-head">
-          <h2>Harbor v0.25.0 Separate-Verifier Execution Flow</h2>
-          <span class="section-note">Select a stage to inspect container boundaries and mounted paths</span>
-        </div>
-        <div class="pipeline-strip">
-          <div class="pipeline-steps" id="pipeline-steps">
-            <button class="pipe-step active" data-stage="0">
-              <div class="pipe-step-tag">Stage 1 · Host Factory</div>
-              <div class="pipe-step-name">AST &amp; Worktree Synthesis</div>
-            </button>
-            <button class="pipe-step" data-stage="1">
-              <div class="pipe-step-tag">Stage 2 · Container A</div>
-              <div class="pipe-step-name">Agent / Oracle Sandbox</div>
-            </button>
-            <button class="pipe-step" data-stage="2">
-              <div class="pipe-step-tag">Stage 3 · Harbor Bridge</div>
-              <div class="pipe-step-name">Artifact Handoff (/app/src)</div>
-            </button>
-            <button class="pipe-step" data-stage="3">
-              <div class="pipe-step-tag">Stage 4 · Container B</div>
-              <div class="pipe-step-name">Isolated Verifier &amp; Reward</div>
-            </button>
-          </div>
-          <div class="pipe-detail" id="pipeline-detail"></div>
-        </div>
-      </div>
+    <!-- Main Content Area -->
+    <main class="workspace">
 
-      <!-- Verified Docker Validation Matrix -->
-      <div class="section">
-        <div class="section-head">
-          <h2>Verified Docker Validation Matrix</h2>
-          <span class="section-note">Docker Engine 29.1.3 · Compose 2.40.3 · Harbor 0.25.0 · Click any row to inspect files</span>
-        </div>
-        <div class="panel">
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Task</th>
-                  <th>Feature Title</th>
-                  <th>Lint</th>
-                  <th>NOP</th>
-                  <th>NOP Verifier Output</th>
-                  <th>Oracle</th>
-                  <th>Oracle Verifier Output</th>
-                  <th>Inspect</th>
-                </tr>
-              </thead>
-              <tbody id="matrix-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- Engineering Audit Notes -->
-      <div class="section">
-        <div class="section-head">
-          <h2>Issues Caught &amp; Fixed During Docker Validation</h2>
-          <span class="section-note">Pre-fix trial logs are retained in validation_runs/ alongside final confirmed runs</span>
-        </div>
-        <div class="audit-grid" id="corrections-grid"></div>
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 2: TASK PACKAGES ==================== -->
-    <section id="view-tasks" class="view">
-      <div class="page-header">
-        <div>
-          <h1>Harbor Task Packages</h1>
-          <p class="page-lead">
-            Inspect every file inside the five generated packages pinned to Click <code class="mono">cf19179</code>,
-            review unified solution diffs, or download any task archive to run locally with <code class="mono">harbor run</code>.
-          </p>
-        </div>
-      </div>
-
-      <div class="explorer-grid">
-        <div class="task-nav" id="explorer-task-list"></div>
-
-        <div class="panel">
-          <div class="toolbar">
+      <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+      <section id="view-overview" class="view active">
+        <div class="hero-surface">
+          <div class="page-header hero-header">
             <div>
-              <div style="font-size:15px;font-weight:600;color:var(--ink);" id="exp-title">Loading...</div>
-              <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;" id="exp-meta"></div>
+              <div class="spec-pills">
+                <span class="spec-pill"><span class="status-dot pass"></span>Innodata AI Hackathon 2026 · Track 1</span>
+                <span class="spec-pill mono">Schema 1.4</span>
+                <span class="spec-pill mono">verifier = separate</span>
+              </div>
+              <h1>Click 8.5.1 Coding Task Factory</h1>
+              <p class="page-lead">
+                Automated Python pipeline that scans untouched <code class="mono">pallets/click</code> at commit
+                <code class="mono">cf19179e8e2fd54c601378cec9e0d21bb12b6fb1</code>, discovers novel feature tasks via AST analysis,
+                verifies patches in isolated Git worktrees, and packages Harbor v0.25.0 benchmarks validated in Docker.
+              </p>
             </div>
-            <div class="toolbar-group">
-              <button class="btn sm" id="btn-copy-file">Copy</button>
-              <a class="btn sm" id="btn-download-zip" href="#" download>Download .zip</a>
-              <button class="btn sm primary" id="btn-open-logs">View Trial Logs</button>
+            <div class="header-actions">
+              <button class="btn" id="btn-jump-playground">
+                <svg class="btn-icon" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                Open Sandbox
+              </button>
+              <button class="btn primary" id="btn-jump-tasks">
+                <svg class="btn-icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                Inspect Packages
+              </button>
             </div>
           </div>
-          <div class="tab-strip" id="explorer-file-tabs"></div>
-          <div class="code-viewer" id="explorer-code-box">Loading file...</div>
-        </div>
-      </div>
-    </section>
 
-    <!-- ==================== VIEW 3: HARBOR TRIALS ==================== -->
-    <section id="view-logs" class="view">
-      <div class="page-header">
-        <div>
-          <h1>Harbor Trial &amp; Verifier Logs</h1>
-          <p class="page-lead">
-            Verbatim <code class="mono">verifier/test-stdout.txt</code> logs, UTC execution windows, and SHA-256 task checksums
-            from sequential Docker runs — including initial pre-fix Oracle trials before <code class="mono">CORR-2</code>.
-          </p>
-        </div>
-      </div>
+          <!-- Enhanced Telemetry Ledger Strip with Inline Micro-Visuals -->
+          <div class="ledger" aria-label="Validation summary">
+            <div class="ledger-cell">
+              <div class="ledger-top">
+                <span class="ledger-label">Harbor Lint</span>
+                <span class="ledger-badge pass">PASS</span>
+              </div>
+              <div class="ledger-val pass">5 / 5</div>
+              <div class="seg-bar" aria-hidden="true">
+                <span class="seg pass"></span><span class="seg pass"></span><span class="seg pass"></span><span class="seg pass"></span><span class="seg pass"></span>
+              </div>
+              <div class="ledger-sub">schema 1.4 · 0 warnings</div>
+            </div>
 
-      <div class="panel">
-        <div class="toolbar">
-          <div class="toolbar-group" id="log-task-buttons"></div>
-          <div class="toolbar-group" id="log-run-buttons">
-            <button class="btn sm active" data-run="final_oracle">Final Oracle (1.0)</button>
-            <button class="btn sm" data-run="final_nop">Final NOP (0.0)</button>
-            <button class="btn sm" data-run="initial_oracle">Pre-Fix Oracle (0.0)</button>
+            <div class="ledger-cell">
+              <div class="ledger-top">
+                <span class="ledger-label">Docker NOP</span>
+                <span class="ledger-badge warn">BASE</span>
+              </div>
+              <div class="ledger-val">0.0</div>
+              <div class="ratio-bar" aria-hidden="true">
+                <span class="ratio-seg warn" style="width:18%;"></span>
+                <span class="ratio-seg pass" style="width:82%;"></span>
+              </div>
+              <div class="ledger-sub">27 F2P fail · 0 reg fail</div>
+            </div>
+
+            <div class="ledger-cell">
+              <div class="ledger-top">
+                <span class="ledger-label">Docker Oracle</span>
+                <span class="ledger-badge pass">100%</span>
+              </div>
+              <div class="ledger-val pass">1.0</div>
+              <div class="ratio-bar" aria-hidden="true">
+                <span class="ratio-seg pass" style="width:100%;"></span>
+              </div>
+              <div class="ledger-sub">27 F2P + 1,563 reg pass</div>
+            </div>
+
+            <div class="ledger-cell">
+              <div class="ledger-top">
+                <span class="ledger-label">Factory Suite</span>
+                <span class="ledger-badge pass">GREEN</span>
+              </div>
+              <div class="ledger-val pass">6 / 6</div>
+              <div class="seg-bar" aria-hidden="true">
+                <span class="seg pass"></span><span class="seg pass"></span><span class="seg pass"></span><span class="seg pass"></span><span class="seg pass"></span><span class="seg pass"></span>
+              </div>
+              <div class="ledger-sub">2,356 Click baseline OK</div>
+            </div>
+
+            <div class="ledger-cell">
+              <div class="ledger-top">
+                <span class="ledger-label">Task Checksums</span>
+                <span class="ledger-badge accent">SHA-256</span>
+              </div>
+              <div class="ledger-val">Matched</div>
+              <div class="seg-bar" aria-hidden="true">
+                <span class="seg accent"></span><span class="seg accent"></span><span class="seg accent"></span><span class="seg accent"></span><span class="seg accent"></span>
+              </div>
+              <div class="ledger-sub">5/5 NOP == Oracle hash</div>
+            </div>
           </div>
         </div>
 
-        <div class="ledger" id="log-meta-strip" style="margin:0;border:none;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none;grid-template-columns:repeat(4,1fr);"></div>
-
-        <div class="toolbar" style="background:var(--surface-subtle);">
-          <div class="toolbar-group">
-            <select id="log-filter-status" aria-label="Filter log lines by status">
-              <option value="ALL">All log lines</option>
-              <option value="FAILED">FAILED lines</option>
-              <option value="PASSED">PASSED lines</option>
-              <option value="SKIPPED">SKIPPED lines</option>
-            </select>
-            <input type="text" id="log-search" placeholder="Search test name or output..." style="width:260px;" />
-          </div>
-          <span class="section-note" id="log-line-count"></span>
-        </div>
-
-        <div class="code-viewer" id="log-output-box">Loading logs...</div>
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 4: AST & DISCOVERY ==================== -->
-    <section id="view-ast" class="view">
-      <div class="page-header">
-        <div>
-          <h1>AST Index &amp; Feature Discovery</h1>
-          <p class="page-lead">
-            File-by-file Python AST inventory of <code class="mono">src/click/</code> and <code class="mono">tests/</code>
-            used to verify baseline symbol absence and map regression test suites automatically.
-          </p>
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="section-head">
-          <h2>Discovered Feature Candidates (12)</h2>
-          <input type="text" id="cand-search" placeholder="Filter candidates or symbols..." style="width:260px;" />
-        </div>
-        <div class="panel">
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Candidate Title</th>
-                  <th>Target Modules</th>
-                  <th>Proposed New Symbols</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="candidates-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div class="section two-col">
-        <div>
+        <!-- Signature Move: Interactive Visual Container Topology & Pipeline Flow -->
+        <div class="section">
           <div class="section-head">
-            <h2>Click Modules (<span id="mod-count">0</span>)</h2>
-            <input type="text" id="mod-search" placeholder="Filter modules..." style="width:170px;" />
+            <div>
+              <h2>Harbor v0.25.0 Separate-Verifier Execution Flow</h2>
+              <span class="section-note">Inspect container isolation, artifact handoff, and NOP vs. Oracle reward paths</span>
+            </div>
+            <div class="pipe-controls">
+              <div class="seg-toggle" id="pipe-mode-toggle" role="group" aria-label="Execution mode">
+                <button type="button" class="seg-toggle-btn active" data-mode="oracle">Oracle Run (1.0)</button>
+                <button type="button" class="seg-toggle-btn" data-mode="nop">NOP Baseline (0.0)</button>
+              </div>
+              <button type="button" class="btn sm" id="btn-pipe-next">Next Stage &rarr;</button>
+            </div>
+          </div>
+
+          <div class="pipeline-strip">
+            <!-- Bespoke Interactive SVG Architecture Diagram -->
+            <div class="arch-canvas" id="arch-canvas">
+              <svg id="arch-svg" class="arch-svg" viewBox="0 0 960 154" role="img" aria-label="Harbor v0.25.0 two-container separate verifier architecture diagram">
+                <defs>
+                  <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94A3B8"/>
+                  </marker>
+                  <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1D4ED8"/>
+                  </marker>
+                  <marker id="arrow-pass" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#15803D"/>
+                  </marker>
+                </defs>
+
+                <!-- Flow connectors -->
+                <path class="arch-edge" data-edge="0" d="M 214 77 L 254 77" marker-end="url(#arrow-muted)" />
+                <path class="arch-edge" data-edge="1" d="M 456 77 L 496 77" marker-end="url(#arrow-muted)" />
+                <path class="arch-edge" data-edge="2" d="M 698 77 L 738 77" marker-end="url(#arrow-muted)" />
+
+                <!-- Stage 0: Host Factory -->
+                <g class="arch-node" data-node="0" transform="translate(16, 22)" tabindex="0" role="button" aria-label="Inspect Stage 1 Host Factory">
+                  <rect class="arch-box" width="196" height="110" rx="10" />
+                  <text class="arch-kicker" x="14" y="24">01 · HOST FACTORY</text>
+                  <text class="arch-title" x="14" y="47">AST &amp; Worktrees</text>
+                  <text class="arch-sub" x="14" y="68">17 Click modules parsed</text>
+                  <rect class="arch-chip-bg" x="14" y="80" width="140" height="20" rx="5" />
+                  <text class="arch-chip-txt" x="22" y="94">git apply --check OK</text>
+                </g>
+
+                <!-- Stage 1: Container A -->
+                <g class="arch-node" data-node="1" transform="translate(258, 22)" tabindex="0" role="button" aria-label="Inspect Stage 2 Container A">
+                  <rect class="arch-box" width="196" height="110" rx="10" />
+                  <text class="arch-kicker" x="14" y="24">02 · CONTAINER A</text>
+                  <text class="arch-title" x="14" y="47">Agent Sandbox</text>
+                  <text class="arch-sub" id="svg-stage1-sub" x="14" y="68">solve.sh patches /app/src</text>
+                  <rect class="arch-chip-bg" x="14" y="80" width="152" height="20" rx="5" />
+                  <text class="arch-chip-txt" id="svg-stage1-chip" x="22" y="94">/tests/ not mounted</text>
+                </g>
+
+                <!-- Stage 2: Artifact Bridge -->
+                <g class="arch-node" data-node="2" transform="translate(500, 22)" tabindex="0" role="button" aria-label="Inspect Stage 3 Artifact Bridge">
+                  <rect class="arch-box" width="196" height="110" rx="10" />
+                  <text class="arch-kicker" x="14" y="24">03 · HARBOR BRIDGE</text>
+                  <text class="arch-title" x="14" y="47">Artifact Handoff</text>
+                  <text class="arch-sub" x="14" y="68">CORR-2 source extraction</text>
+                  <rect class="arch-chip-bg" x="14" y="80" width="166" height="20" rx="5" />
+                  <text class="arch-chip-txt" x="22" y="94">artifacts = ["/app/src"]</text>
+                </g>
+
+                <!-- Stage 3: Container B -->
+                <g class="arch-node" data-node="3" transform="translate(742, 22)" tabindex="0" role="button" aria-label="Inspect Stage 4 Container B Verifier">
+                  <rect class="arch-box" width="202" height="110" rx="10" />
+                  <text class="arch-kicker" x="14" y="24">04 · CONTAINER B</text>
+                  <text class="arch-title" x="14" y="47">Separate Verifier</text>
+                  <text class="arch-sub" id="svg-stage3-sub" x="14" y="68">pytest F2P + P2P suite</text>
+                  <rect class="arch-chip-bg arch-reward-bg" id="svg-reward-bg" x="14" y="80" width="156" height="20" rx="5" />
+                  <text class="arch-chip-txt arch-reward-txt" id="svg-reward-txt" x="22" y="94">reward.txt &rarr; 1.0 PASS</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="pipeline-steps" id="pipeline-steps">
+              <button class="pipe-step" data-stage="0">
+                <div class="pipe-step-tag">Stage 1 · Host Factory</div>
+                <div class="pipe-step-name">AST &amp; Worktree Synthesis</div>
+              </button>
+              <button class="pipe-step" data-stage="1">
+                <div class="pipe-step-tag">Stage 2 · Container A</div>
+                <div class="pipe-step-name">Agent / Oracle Sandbox</div>
+              </button>
+              <button class="pipe-step active" data-stage="2">
+                <div class="pipe-step-tag">Stage 3 · Harbor Bridge</div>
+                <div class="pipe-step-name">Artifact Handoff (/app/src)</div>
+              </button>
+              <button class="pipe-step" data-stage="3">
+                <div class="pipe-step-tag">Stage 4 · Container B</div>
+                <div class="pipe-step-name">Isolated Verifier &amp; Reward</div>
+              </button>
+            </div>
+            <div class="pipe-detail" id="pipeline-detail"></div>
+          </div>
+        </div>
+
+        <!-- 2-Column Bespoke Telemetry Charts -->
+        <div class="section">
+          <div class="section-head">
+            <div>
+              <h2>Docker Validation Telemetry &amp; Coverage</h2>
+              <span class="section-note">Computed live from bundled Harbor v0.25.0 trial results and patch artifacts</span>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="panel chart-panel">
+              <div class="toolbar">
+                <div>
+                  <strong class="panel-title">Per-Task Test Coverage &amp; Patch Footprint</strong>
+                  <div class="panel-sub">Click any bar to inspect the package files and unified diff</div>
+                </div>
+                <div class="chart-legend">
+                  <span><i class="swatch accent"></i>F2P</span>
+                  <span><i class="swatch teal"></i>Regression</span>
+                </div>
+              </div>
+              <div class="panel-body" id="chart-coverage"></div>
+            </div>
+
+            <div class="panel chart-panel">
+              <div class="toolbar">
+                <div>
+                  <strong class="panel-title">Reward Progression Across Docker Runs</strong>
+                  <div class="panel-sub">Sequential NOP, pre-CORR-2 Oracle, and verified Final Oracle trials</div>
+                </div>
+                <span class="tag pass">5/5 Verified</span>
+              </div>
+              <div class="panel-body" id="chart-progression"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Verified Docker Validation Matrix -->
+        <div class="section">
+          <div class="section-head">
+            <div>
+              <h2>Verified Docker Validation Matrix</h2>
+              <span class="section-note">Docker Engine 29.1.3 · Compose 2.40.3 · Harbor 0.25.0 · Click any row to inspect files</span>
+            </div>
           </div>
           <div class="panel">
-            <div class="table-scroll" style="max-height:380px;">
+            <div class="table-scroll">
               <table>
-                <thead><tr><th>Module</th><th>Lines</th><th>Classes</th><th>Funcs</th></tr></thead>
-                <tbody id="modules-tbody"></tbody>
+                <thead>
+                  <tr>
+                    <th>Task</th>
+                    <th>Feature Title</th>
+                    <th>Lint</th>
+                    <th>NOP</th>
+                    <th>NOP Verifier Output</th>
+                    <th>Oracle</th>
+                    <th>Oracle Verifier Output</th>
+                    <th>Inspect</th>
+                  </tr>
+                </thead>
+                <tbody id="matrix-tbody"></tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <div>
+        <!-- Engineering Audit Notes -->
+        <div class="section">
           <div class="section-head">
-            <h2>Regression Test Files (<span id="testfile-count">0</span>)</h2>
-            <input type="text" id="testfile-search" placeholder="Filter tests..." style="width:170px;" />
+            <div>
+              <h2>Issues Caught &amp; Fixed During Docker Validation</h2>
+              <span class="section-note">Pre-fix trial logs are retained in validation_runs/ alongside final confirmed runs</span>
+            </div>
+          </div>
+          <div class="audit-grid" id="corrections-grid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: TASK PACKAGES ==================== -->
+      <section id="view-tasks" class="view">
+        <div class="page-header">
+          <div>
+            <h1>Harbor Task Packages</h1>
+            <p class="page-lead">
+              Inspect all 45 files inside the five generated packages pinned to Click <code class="mono">cf19179</code>,
+              review syntax-highlighted diffs, or download any archive to run locally with <code class="mono">harbor run</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="explorer-grid">
+          <div class="task-nav" id="explorer-task-list"></div>
+
+          <div class="panel ide-panel">
+            <div class="toolbar">
+              <div>
+                <div class="ide-task-title" id="exp-title">Loading...</div>
+                <div class="ide-task-meta" id="exp-meta"></div>
+              </div>
+              <div class="toolbar-group">
+                <button class="btn sm" id="btn-copy-file">Copy</button>
+                <a class="btn sm" id="btn-download-zip" href="#" download>Download .zip</a>
+                <button class="btn sm primary" id="btn-open-logs">View Trial Logs</button>
+              </div>
+            </div>
+            <div class="tab-strip" id="explorer-file-tabs"></div>
+            <div class="code-chrome" id="explorer-file-chrome">
+              <span class="mono" id="exp-file-path">instruction.md</span>
+              <span class="code-chrome-stats" id="exp-file-stats"></span>
+            </div>
+            <div class="code-viewer" id="explorer-code-box">Loading file...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: HARBOR TRIALS ==================== -->
+      <section id="view-logs" class="view">
+        <div class="page-header">
+          <div>
+            <h1>Harbor Trial &amp; Verifier Logs</h1>
+            <p class="page-lead">
+              Verbatim <code class="mono">verifier/test-stdout.txt</code> logs, UTC execution windows, and SHA-256 task checksums
+              from sequential Docker runs — including initial pre-fix Oracle trials before <code class="mono">CORR-2</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="toolbar">
+            <div class="toolbar-group" id="log-task-buttons"></div>
+            <div class="toolbar-group" id="log-run-buttons">
+              <button class="btn sm active" data-run="final_oracle">Final Oracle (1.0)</button>
+              <button class="btn sm" data-run="final_nop">Final NOP (0.0)</button>
+              <button class="btn sm" data-run="initial_oracle">Pre-Fix Oracle (0.0)</button>
+            </div>
+          </div>
+
+          <div class="ledger log-ledger" id="log-meta-strip"></div>
+
+          <!-- Visual Trial Breakdown Bar -->
+          <div class="trial-bar-strip" id="log-trial-bar"></div>
+
+          <div class="toolbar" style="background:var(--surface-subtle);">
+            <div class="toolbar-group">
+              <select id="log-filter-status" aria-label="Filter log lines by status">
+                <option value="ALL">All log lines</option>
+                <option value="FAILED">FAILED lines</option>
+                <option value="PASSED">PASSED lines</option>
+                <option value="SKIPPED">SKIPPED lines</option>
+              </select>
+              <div class="chip-group" id="log-quick-chips" role="group" aria-label="Quick status filters">
+                <button type="button" class="filter-chip active" data-status="ALL">All</button>
+                <button type="button" class="filter-chip" data-status="FAILED">Failed</button>
+                <button type="button" class="filter-chip" data-status="PASSED">Passed</button>
+                <button type="button" class="filter-chip" data-status="SKIPPED">Skipped</button>
+              </div>
+              <input type="text" id="log-search" placeholder="Search test name or output..." style="width:240px;" />
+            </div>
+            <span class="section-note mono" id="log-line-count"></span>
+          </div>
+
+          <div class="code-chrome">
+            <span class="mono" id="log-chrome-path">verifier/test-stdout.txt</span>
+            <span class="code-chrome-stats">Container B · separate verifier</span>
+          </div>
+          <div class="code-viewer" id="log-output-box">Loading logs...</div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: AST & DISCOVERY ==================== -->
+      <section id="view-ast" class="view">
+        <div class="page-header">
+          <div>
+            <h1>AST Index &amp; Feature Discovery</h1>
+            <p class="page-lead">
+              File-by-file Python AST inventory of <code class="mono">src/click/</code> and <code class="mono">tests/</code>
+              used to verify baseline symbol absence and map regression test suites automatically.
+            </p>
+          </div>
+        </div>
+
+        <!-- Module Footprint Distribution Chart -->
+        <div class="section">
+          <div class="panel chart-panel">
+            <div class="toolbar">
+              <div>
+                <strong class="panel-title">Click 8.5.1 Codebase Topology — Largest Modules by LOC</strong>
+                <div class="panel-sub">Highlighted modules were targeted by the 5 Docker-verified Harbor task packages</div>
+              </div>
+              <div class="chart-legend">
+                <span><i class="swatch accent"></i>Targeted by Task Factory</span>
+                <span><i class="swatch stone"></i>Indexed Baseline Module</span>
+              </div>
+            </div>
+            <div class="panel-body" id="ast-module-chart"></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <div>
+              <h2>Discovered Feature Candidates (12)</h2>
+              <span class="section-note">Candidate proposals extracted from AST symbol analysis</span>
+            </div>
+            <div class="toolbar-group">
+              <div class="chip-group" id="cand-status-chips">
+                <button type="button" class="filter-chip active" data-cstatus="all">All (12)</button>
+                <button type="button" class="filter-chip" data-cstatus="packaged">Packaged (3)</button>
+                <button type="button" class="filter-chip" data-cstatus="candidate">Candidate (9)</button>
+              </div>
+              <input type="text" id="cand-search" placeholder="Filter candidates or symbols..." style="width:230px;" />
+            </div>
           </div>
           <div class="panel">
-            <div class="table-scroll" style="max-height:380px;">
+            <div class="table-scroll">
               <table>
-                <thead><tr><th>Test File</th><th>Tests</th><th>Imported Modules</th></tr></thead>
-                <tbody id="testfiles-tbody"></tbody>
+                <thead>
+                  <tr>
+                    <th>Candidate Title</th>
+                    <th>Target Modules</th>
+                    <th>Proposed New Symbols</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="candidates-tbody"></tbody>
               </table>
             </div>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- ==================== VIEW 5: INTERACTIVE SANDBOX ==================== -->
-    <section id="view-playground" class="view">
-      <div class="page-header">
-        <div>
-          <h1>Interactive Factory Sandbox</h1>
-          <p class="page-lead">
-            Exercise the anti-spoiler specification validator, test generated feature behavior directly in the browser,
-            and preview Harbor v0.25.0 package configs produced by <code class="mono">HarborPackageBuilder</code>.
-          </p>
-        </div>
-      </div>
-
-      <div class="pg-tabs" role="tablist">
-        <button class="pg-tab active" data-pg="qc">Anti-Spoiler Quality Gate</button>
-        <button class="pg-tab" data-pg="sim">Generated Feature Simulators</button>
-        <button class="pg-tab" data-pg="cfg">Harbor Config Preview</button>
-      </div>
-
-      <!-- Sub-panel 1: Quality Gate -->
-      <div id="pg-qc" class="pg-panel active">
-        <div class="panel">
-          <div class="toolbar">
-            <div class="toolbar-group">
-              <button class="btn sm" data-preset="task_001">Load task_001</button>
-              <button class="btn sm" data-preset="task_002">Load task_002</button>
-              <button class="btn sm" data-preset="task_003">Load task_003</button>
-              <button class="btn sm" data-preset="task_004">Load task_004</button>
-              <button class="btn sm" data-preset="task_005">Load task_005</button>
+        <div class="section two-col">
+          <div>
+            <div class="section-head">
+              <h2>Click Modules (<span id="mod-count">0</span>)</h2>
+              <input type="text" id="mod-search" placeholder="Filter modules..." style="width:170px;" />
             </div>
-            <button class="btn sm" id="btn-inject-spoiler">Simulate Spoiler Leak</button>
-          </div>
-          <div class="panel-body two-col">
-            <div class="field">
-              <label for="qc-input">instruction.md (editable)</label>
-              <textarea id="qc-input" class="mono" rows="15"></textarea>
-            </div>
-            <div>
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                <span style="font-size:13px;font-weight:600;color:var(--ink-secondary);">TaskQualityChecker Diagnostics</span>
-                <span id="qc-overall-tag" class="tag pass">PASS</span>
+            <div class="panel">
+              <div class="table-scroll" style="max-height:400px;">
+                <table>
+                  <thead><tr><th>Module</th><th>Lines</th><th>Classes</th><th>Funcs</th></tr></thead>
+                  <tbody id="modules-tbody"></tbody>
+                </table>
               </div>
-              <div id="qc-results" class="check-list"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-head">
+              <h2>Regression Test Files (<span id="testfile-count">0</span>)</h2>
+              <input type="text" id="testfile-search" placeholder="Filter tests..." style="width:170px;" />
+            </div>
+            <div class="panel">
+              <div class="table-scroll" style="max-height:400px;">
+                <table>
+                  <thead><tr><th>Test File</th><th>Tests</th><th>Imported Modules</th></tr></thead>
+                  <tbody id="testfiles-tbody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Sub-panel 2: Feature Simulators -->
-      <div id="pg-sim" class="pg-panel">
-        <div class="two-col">
+      <!-- ==================== VIEW 5: INTERACTIVE SANDBOX ==================== -->
+      <section id="view-playground" class="view">
+        <div class="page-header">
+          <div>
+            <h1>Interactive Factory Sandbox</h1>
+            <p class="page-lead">
+              Exercise the anti-spoiler specification validator, test generated feature behavior with live charts and in-memory state,
+              and preview Harbor v0.25.0 package configs produced by <code class="mono">HarborPackageBuilder</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="pg-tabs" role="tablist">
+          <button class="pg-tab active" data-pg="qc">Anti-Spoiler Quality Gate</button>
+          <button class="pg-tab" data-pg="sim">Generated Feature Simulators</button>
+          <button class="pg-tab" data-pg="cfg">Harbor Config Preview</button>
+        </div>
+
+        <!-- Sub-panel 1: Quality Gate -->
+        <div id="pg-qc" class="pg-panel active">
           <div class="panel">
             <div class="toolbar">
-              <strong style="font-size:13.5px;">task_002 · Prompt Auto-Correction Filter</strong>
-              <span class="tag accent">difflib similarity</span>
+              <div class="toolbar-group">
+                <button class="btn sm active" data-preset="task_001">Load task_001</button>
+                <button class="btn sm" data-preset="task_002">Load task_002</button>
+                <button class="btn sm" data-preset="task_003">Load task_003</button>
+                <button class="btn sm" data-preset="task_004">Load task_004</button>
+                <button class="btn sm" data-preset="task_005">Load task_005</button>
+              </div>
+              <button class="btn sm danger-outline" id="btn-inject-spoiler">Simulate Spoiler Leak</button>
             </div>
-            <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="panel-body two-col">
               <div class="field">
-                <label for="sim-choices">click.Choice options</label>
-                <input type="text" id="sim-choices" class="mono" value="apple, banana, orange, mango" />
+                <label for="qc-input">instruction.md (editable specification)</label>
+                <textarea id="qc-input" class="mono" rows="16"></textarea>
               </div>
-              <div class="field">
-                <label for="sim-input">User input (try "aple", "oragne", "BANANA", "xyz")</label>
-                <input type="text" id="sim-input" class="mono" value="aple" />
+              <div>
+                <div class="qc-score-card" id="qc-score-card">
+                  <div class="qc-score-top">
+                    <div>
+                      <div class="qc-score-title">TaskQualityChecker Diagnostics</div>
+                      <div class="qc-score-sub" id="qc-score-sub">4 of 4 integrity gates passing</div>
+                    </div>
+                    <span id="qc-overall-tag" class="tag pass">PASS</span>
+                  </div>
+                  <div class="ratio-bar" style="height:8px;margin-top:10px;">
+                    <span id="qc-meter-fill" class="ratio-seg pass" style="width:100%;"></span>
+                  </div>
+                </div>
+                <div id="qc-results" class="check-list"></div>
               </div>
-              <div id="sim-prompt-out" class="code-viewer sim-viewer" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:150px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-panel 2: Feature Simulators -->
+        <div id="pg-sim" class="pg-panel">
+          <div class="two-col">
+            <div class="panel">
+              <div class="toolbar">
+                <strong class="panel-title">task_002 · Prompt Auto-Correction Filter</strong>
+                <span class="tag accent">difflib similarity</span>
+              </div>
+              <div class="panel-body sim-stack">
+                <div class="field">
+                  <label for="sim-choices">click.Choice options</label>
+                  <input type="text" id="sim-choices" class="mono" value="apple, banana, orange, mango" />
+                </div>
+                <div class="field">
+                  <div class="label-row">
+                    <label for="sim-input">User input</label>
+                    <div class="chip-group">
+                      <button type="button" class="mini-chip" data-fuzzy-ex="aple">aple</button>
+                      <button type="button" class="mini-chip" data-fuzzy-ex="oragne">oragne</button>
+                      <button type="button" class="mini-chip" data-fuzzy-ex="BANANA">BANANA</button>
+                      <button type="button" class="mini-chip" data-fuzzy-ex="xyz">xyz</button>
+                    </div>
+                  </div>
+                  <input type="text" id="sim-input" class="mono" value="aple" />
+                </div>
+                <div id="sim-prompt-out" class="code-viewer sim-viewer sim-box"></div>
+                <div class="sim-viz-block">
+                  <div class="sim-viz-head">
+                    <span>SequenceMatcher Score vs. 60% Cutoff</span>
+                    <span class="mono">cutoff = 0.60</span>
+                  </div>
+                  <div id="sim-fuzzy-bars" class="fuzzy-bars"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="toolbar">
+                <strong class="panel-title">task_005 · ProgressBar ETA Smoothing &amp; Tokens</strong>
+                <span class="tag accent">exponential blend</span>
+              </div>
+              <div class="panel-body sim-stack">
+                <div class="field">
+                  <div class="label-row">
+                    <label for="eta-slider">eta_smoothing: <strong id="eta-val-lbl">0.70</strong></label>
+                    <span class="mono" style="font-size:11.5px;color:var(--ink-muted);">range 0.00–1.00</span>
+                  </div>
+                  <input type="range" id="eta-slider" min="0" max="1" step="0.05" value="0.7" />
+                </div>
+                <div class="field">
+                  <label for="eta-tpl">bar_template with custom token %(speed)s</label>
+                  <input type="text" id="eta-tpl" class="mono" value="%(label)s [%(bar)s] eta=%(eta)s speed=%(speed)s" />
+                </div>
+                <div id="sim-eta-out" class="code-viewer sim-viewer sim-box"></div>
+                <div class="sim-viz-block">
+                  <div class="sim-viz-head">
+                    <span>Live Spike Dampening Curve (4.5s Spike at Step 3)</span>
+                    <div class="chart-legend">
+                      <span><i class="swatch stone"></i>Raw</span>
+                      <span><i class="swatch accent"></i>Smoothed</span>
+                    </div>
+                  </div>
+                  <div id="sim-eta-spark"></div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="panel">
+          <div class="panel" style="margin-top:18px;">
             <div class="toolbar">
-              <strong style="font-size:13.5px;">task_005 · ProgressBar ETA Smoothing &amp; Tokens</strong>
-              <span class="tag accent">exponential blend</span>
-            </div>
-            <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
-              <div class="field">
-                <label for="eta-slider">eta_smoothing: <strong id="eta-val-lbl">0.70</strong> (valid range 0.0–1.0)</label>
-                <input type="range" id="eta-slider" min="0" max="1" step="0.05" value="0.7" />
-              </div>
-              <div class="field">
-                <label for="eta-tpl">bar_template with registered custom token %(speed)s</label>
-                <input type="text" id="eta-tpl" class="mono" value="%(label)s [%(bar)s] eta=%(eta)s speed=%(speed)s" />
-              </div>
-              <div id="sim-eta-out" class="code-viewer sim-viewer" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:150px;"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel" style="margin-top:18px;">
-          <div class="toolbar">
-            <strong style="font-size:13.5px;">task_001 · CliRunner VirtualFileSystem Sandbox</strong>
-            <button class="btn sm" id="btn-vfs-reset">Reset Sandbox</button>
-          </div>
-          <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;gap:8px;">
-              <input type="text" id="vfs-cmd" class="mono" style="flex:1;" placeholder="Commands: mkdir dir1 | write dir1/a.txt hello | read dir1/a.txt | ls | rm dir1/a.txt" value="write output.txt vfs content" />
-              <button class="btn primary" id="btn-vfs-run">Execute</button>
-            </div>
-            <div id="vfs-out" class="code-viewer sim-viewer" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:140px;"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sub-panel 3: Harbor Config Preview -->
-      <div id="pg-cfg" class="pg-panel">
-        <div class="panel">
-          <div class="panel-body">
-            <div class="three-col" style="margin-bottom:16px;">
-              <div class="field">
-                <label for="gen-id">Task ID</label>
-                <input type="text" id="gen-id" class="mono" value="task_006" />
-              </div>
-              <div class="field">
-                <label for="gen-title">Feature Title</label>
-                <input type="text" id="gen-title" value="Structured JSON Help Exporter" />
-              </div>
-              <div class="field">
-                <label for="gen-reg">Regression Suites (pass_to_pass)</label>
-                <input type="text" id="gen-reg" class="mono" value="tests/test_formatting.py tests/test_commands.py" />
-              </div>
-            </div>
-            <div class="two-col">
-              <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                  <span style="font-size:12.5px;font-weight:600;color:var(--ink-secondary);">task.toml (Harbor 0.25.0)</span>
-                  <button class="btn sm" id="btn-copy-toml">Copy</button>
+              <strong class="panel-title">task_001 · CliRunner VirtualFileSystem Sandbox</strong>
+              <div class="toolbar-group">
+                <div class="chip-group">
+                  <button type="button" class="mini-chip" data-vfs-ex="mkdir logs">mkdir logs</button>
+                  <button type="button" class="mini-chip" data-vfs-ex="write logs/app.log ready">write logs/app.log</button>
+                  <button type="button" class="mini-chip" data-vfs-ex="read output.txt">read output.txt</button>
+                  <button type="button" class="mini-chip" data-vfs-ex="ls">ls</button>
                 </div>
-                <div id="gen-toml-out" class="code-viewer" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:280px;"></div>
+                <button class="btn sm" id="btn-vfs-reset">Reset Sandbox</button>
               </div>
-              <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                  <span style="font-size:12.5px;font-weight:600;color:var(--ink-secondary);">tests/test.sh (Separate Verifier)</span>
-                  <button class="btn sm" id="btn-copy-testsh">Copy</button>
+            </div>
+            <div class="panel-body sim-stack">
+              <div style="display:flex;gap:8px;">
+                <input type="text" id="vfs-cmd" class="mono" style="flex:1;" placeholder="Commands: mkdir dir1 | write dir1/a.txt hello | read dir1/a.txt | ls | rm dir1/a.txt" value="write output.txt vfs content" />
+                <button class="btn primary" id="btn-vfs-run">Execute</button>
+              </div>
+              <div class="vfs-split">
+                <div id="vfs-out" class="code-viewer sim-viewer sim-box"></div>
+                <div class="vfs-tree-box">
+                  <div class="vfs-tree-head">In-Memory Directory Tree</div>
+                  <div id="vfs-tree" class="vfs-tree-list"></div>
                 </div>
-                <div id="gen-testsh-out" class="code-viewer" style="border:1px solid var(--border);border-radius:var(--radius-sm);max-height:280px;"></div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
 
-  </main>
+        <!-- Sub-panel 3: Harbor Config Preview -->
+        <div id="pg-cfg" class="pg-panel">
+          <div class="panel">
+            <div class="panel-body">
+              <div class="three-col" style="margin-bottom:16px;">
+                <div class="field">
+                  <label for="gen-id">Task ID</label>
+                  <input type="text" id="gen-id" class="mono" value="task_006" />
+                </div>
+                <div class="field">
+                  <label for="gen-title">Feature Title</label>
+                  <input type="text" id="gen-title" value="Structured JSON Help Exporter" />
+                </div>
+                <div class="field">
+                  <label for="gen-reg">Regression Suites (pass_to_pass)</label>
+                  <input type="text" id="gen-reg" class="mono" value="tests/test_formatting.py tests/test_commands.py" />
+                </div>
+              </div>
+              <div class="two-col">
+                <div class="cfg-col">
+                  <div class="code-chrome cfg-chrome">
+                    <span class="mono">task.toml · Harbor 0.25.0</span>
+                    <button class="btn sm" id="btn-copy-toml">Copy</button>
+                  </div>
+                  <div id="gen-toml-out" class="code-viewer cfg-viewer"></div>
+                </div>
+                <div class="cfg-col">
+                  <div class="code-chrome cfg-chrome">
+                    <span class="mono">tests/test.sh · Separate Verifier</span>
+                    <button class="btn sm" id="btn-copy-testsh">Copy</button>
+                  </div>
+                  <div id="gen-testsh-out" class="code-viewer cfg-viewer"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
 </div>
+
+<!-- Quick Jump Command Palette (Ctrl+K) -->
+<div class="cmd-backdrop" id="cmd-backdrop" hidden>
+  <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Quick command jump">
+    <div class="cmd-input-row">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="cmd-input" placeholder="Jump to a task, file, Harbor trial log, or view..." autocomplete="off" />
+      <kbd class="kbd-chip">Esc</kbd>
+    </div>
+    <div class="cmd-list" id="cmd-list"></div>
+  </div>
+</div>
+
+<!-- Subtle Feedback Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="app.js"></script>
 </body>
